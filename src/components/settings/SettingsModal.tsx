@@ -67,20 +67,37 @@ function EditorPage() {
       >
         <Switch label="spelling suggestions" on={autofix} onChange={(on) => void updateSettings({ autofix: on })} />
       </Row>
-      {autofix && ignored.length > 0 && (
-        <div className="-mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-          ignored
-          {ignored.map((w) => (
-            <span key={w} className="flex items-center gap-1 rounded-sm border border-border px-1.5 py-px text-secondary-foreground">
-              {w}
-              <button type="button" aria-label={`stop ignoring ${w}`} title="stop ignoring" onClick={() => void updateSettings({ spellIgnore: ignored.filter((x) => x !== w) })} className="hover:text-foreground">
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+      {autofix && <IgnoredWords words={ignored} />}
     </Page>
+  )
+}
+
+// Words never marked (owner, 2026-11-27): "ignore" in a typo's menu adds
+// one; here the whole list can be read and edited, one word per line, and
+// pasted in bulk. Saved when the field loses focus. Case doesn't matter.
+function IgnoredWords({ words }: { words: string[] }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const save = () => {
+    if (draft === null) return
+    const list = [...new Set(draft.split(/[\s,]+/).map((w) => w.trim().toLowerCase()).filter(Boolean))].sort()
+    setDraft(null)
+    void updateSettings({ spellIgnore: list })
+  }
+  return (
+    <div className="-mt-1 flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium">your words</span>
+      <span className="text-[12px] text-ink-tertiary">Never marked, in any document. One per line; “ignore” in a typo’s menu adds one too.</span>
+      <textarea
+        value={draft ?? words.join('\n')}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        rows={5}
+        spellCheck={false}
+        aria-label="words never marked as typos"
+        placeholder="one word per line"
+        className="resize-y rounded-md border border-border bg-inset px-[9px] py-1.5 font-mono text-[12px] leading-[1.6] outline-none placeholder:text-ink-dim focus:border-primary"
+      />
+    </div>
   )
 }
 
