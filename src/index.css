@@ -330,7 +330,6 @@
        2026-10-31), each unless settings → editor turns it off. A wide
        table still scrolls sideways. */
     .jot-rendered h1 { font-size: 22px; }
-    .jot-rendered.jot-center-h1 h1 { text-align: center; }
     .jot-rendered.jot-center-tables table { margin-inline: auto; }
     .jot-rendered h2 { font-size: 19px; }
     .jot-rendered h3 { font-size: 16px; }
@@ -383,6 +382,8 @@
     .jot-rendered .katex { font-size: 1.08em; }
     .jot-rendered blockquote { border-inline-start: 2px solid var(--border-strong); padding-inline-start: 12px; color: var(--secondary-foreground); }
     .jot-rendered hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
+    /* \center: one line centred, a paragraph or a heading. */
+    .jot-rendered .jot-center.jot-center > * { text-align: center; }
     /* \newpage: where the PDF starts a new page — a dashed line, named. */
     .jot-rendered .jot-pagebreak { position: relative; border-top: 1px dashed var(--border-strong); margin: 2em 0; }
     .jot-rendered .jot-pagebreak::after {

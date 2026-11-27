@@ -114,7 +114,7 @@ export async function exportPdf(title: string, content: string, options: PdfOpti
   // Persian digits (Farsi design, frame 8).
   const rtl = dir === 'rtl' || (dir === 'auto' && directionOf(content) === 'rtl')
   const settings = await getSettings()
-  const printCss = pdfCss(options, rtl, { headings: settings.centerHeadings ?? true, tables: settings.centerTables ?? true })
+  const printCss = pdfCss(options, rtl, { tables: settings.centerTables ?? true })
   // Off-screen but laid out: Paged.js measures real boxes to paginate.
   const frame = document.createElement('iframe')
   frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:1000px;border:0;visibility:hidden'

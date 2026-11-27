@@ -118,7 +118,7 @@ export function RenderView({ doc }: { doc: JotDocument }) {
   return (
     // Full pane width, as VSCode's preview (owner) — no measure cap.
     <div ref={scroller} className="relative min-h-0 flex-auto overflow-y-auto px-7 py-6">
-      <div className={cn('jot-rendered', (settings?.centerHeadings ?? true) && 'jot-center-h1', (settings?.centerTables ?? true) && 'jot-center-tables')}>
+      <div className={cn('jot-rendered', (settings?.centerTables ?? true) && 'jot-center-tables')}>
         {blocks?.map((b) => (
           <div key={`${b.line}:${b.html.length}`} data-line={b.line} dangerouslySetInnerHTML={{ __html: b.html }} />
         ))}

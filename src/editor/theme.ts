@@ -38,7 +38,7 @@ const codeBlockLine = Decoration.line({ class: 'cm-jot-codeblock' })
 const linkText = Decoration.mark({ class: 'cm-jot-link-text' })
 const inlineCode = Decoration.mark({ class: 'cm-jot-inline-code' })
 const doneTask = Decoration.mark({ class: 'cm-jot-task-done' })
-// \newpage (lib/render.ts) is an instruction for the PDF, not text: dimmed.
+// \newpage and \center (lib/render.ts) are instructions, not text: dimmed.
 const pageBreak = Decoration.mark({ class: 'cm-jot-pagebreak' })
 
 function buildDecorations(view: EditorView): DecorationSet {
@@ -246,4 +246,39 @@ export const codeBlockGround = layer({
   },
 })
 
-export const jotEditorTheme = [baseTheme, syntaxHighlighting(jotHighlight), markdownDecorations]
+// \center at a line's start (lib/render.ts): the macro dimmed, the line as
+// usual. Line by line, apart from the tree's decorations: a \center line
+// right under a paragraph's text belongs to that paragraph in the editor's
+// tree, though the renderer gives it its own block. Not inside code.
+const CENTER_MACRO = /^[ \t]*(\\center)[ \t]+\S/
+function centerMacros(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>()
+  const { state } = view
+  for (const { from, to } of view.visibleRanges) {
+    for (let pos = from; pos <= to; ) {
+      const line = state.doc.lineAt(pos)
+      const m = CENTER_MACRO.exec(line.text)
+      if (m) {
+        const start = line.from + m[0].indexOf('\\')
+        const inCode = syntaxTree(state).resolveInner(start, 1).name.match(/Code|CodeText|CodeBlock|FencedCode/)
+        if (!inCode) builder.add(start, start + 7, pageBreak)
+      }
+      pos = line.to + 1
+    }
+  }
+  return builder.finish()
+}
+const centerDecorations = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet
+    constructor(view: EditorView) {
+      this.decorations = centerMacros(view)
+    }
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = centerMacros(u.view)
+    }
+  },
+  { decorations: (v) => v.decorations },
+)
+
+export const jotEditorTheme = [baseTheme, syntaxHighlighting(jotHighlight), markdownDecorations, centerDecorations]
