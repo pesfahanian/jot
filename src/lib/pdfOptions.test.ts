@@ -42,5 +42,9 @@ describe('pdf options → print CSS', () => {
     const classic = pdfCss({ ...PDF_DEFAULTS, preset: 'classic', justify: true })
     expect(classic.indexOf(':root :is(p, li)')).toBeGreaterThan(classic.indexOf('A Farsi item'))
   })
+  it('sizes table columns by whole words; only links and code break anywhere', () => {
+    const css = pdfCss(PDF_DEFAULTS)
+    expect(css).toContain('th, td { padding: 3px 6px; text-align: start; overflow-wrap: break-word; }')
+    expect(css).toContain(':is(th, td) :is(a, code) { overflow-wrap: anywhere; }')
+  })
 })
-

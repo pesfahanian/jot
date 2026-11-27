@@ -36,8 +36,8 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 - **Comfy mode text size:** − / + beside "leave", 16.5–23 px, remembered. The column widens with the text.
 - **Docs refreshed:** the welcome guide, guide card, README and CLAUDE.md. Existing workspaces keep their own copy of the welcome document; deleting it and choosing "?" → open the welcome document brings the new one.
 - **Settings text** rewritten shorter, as approved by the owner from a before/after list (the spelling line keeps the "fix" sentence).
-- **Waiting:**
-  - the print fix for squeezed table columns (`overflow-wrap: anywhere` → `break-word` in `pdfOptions.ts` and `index.css`), until the owner's second print issue is clear;
+- **Print: table columns no longer squeezed mid-word** (اطلاعا|ت in the owner's PDF). Cells use `overflow-wrap: break-word`, so columns are sized by whole words; only links and code in a cell may break anywhere, so a long URL still fits the page. Checked on the owner's table at A4 width in sans, serif and mono: before, اطلاعات, مرسوله ×2 and مقصد were split; after, nothing is. The same rule applies in the rendered view.
+- **Waiting:** the owner's second print issue (awaiting the reporter's clarification).
 
 ## Stage 1: languages (owner's staged plan, 2026-11-21; shipped in PR #11)
 

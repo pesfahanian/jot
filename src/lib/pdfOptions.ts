@@ -172,7 +172,12 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   /* Tables run a little smaller, and long cell text wraps, so wide tables
      fit the text width. */
   table { border-collapse: collapse; font-size: 0.9em; line-height: 1.4; max-width: 100%;${center.tables ? ' margin-left: auto; margin-right: auto;' : ''} }
-  th, td { padding: 3px 6px; text-align: start; overflow-wrap: anywhere; }
+  /* Columns are sized by whole words (break-word): "anywhere" let a short
+     label column be squeezed to a letter (اطلاعا|ت, owner 2026-11-27). Links
+     and code, where unbreakable runs come from, may still break anywhere, so
+     a long URL can't push the table off the page. */
+  th, td { padding: 3px 6px; text-align: start; overflow-wrap: break-word; }
+  :is(th, td) :is(a, code) { overflow-wrap: anywhere; }
   tr { break-inside: avoid; }
   hr { border: none; border-top: 1px solid #CCD0D3; margin: 1.6em 0; }
   /* \\center: one line centred (doubled class: over any preset's alignment). */
