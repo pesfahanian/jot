@@ -32,4 +32,15 @@ describe('pdf options → print CSS', () => {
     expect(customSetsPage('@page { size: A3 }')).toBe(true)
     expect(customSetsPage('/* no @page here */ h1 { color: red }')).toBe(false)
   })
+  it('justifies paragraphs and list items only when asked, after every look', () => {
+    expect(pdfCss(PDF_DEFAULTS)).not.toContain(':root :is(p, li) { text-align: justify; }')
+    for (const preset of ['jot', 'monochrome', 'classic'] as const) {
+      const css = pdfCss({ ...PDF_DEFAULTS, preset, justify: true })
+      expect(css).toContain(':root :is(p, li) { text-align: justify; }')
+    }
+    // After the look's own rules, so classic's Farsi reset doesn't win.
+    const classic = pdfCss({ ...PDF_DEFAULTS, preset: 'classic', justify: true })
+    expect(classic.indexOf(':root :is(p, li)')).toBeGreaterThan(classic.indexOf('A Farsi item'))
+  })
 })
+

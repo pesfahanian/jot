@@ -21,6 +21,9 @@ export interface PdfOptions {
   size: number // body, in points
   preset: Preset
   pageNumbers: boolean
+  // Paragraphs and list items justified (owner, 2026-11-27), in any look and
+  // any direction; headings, tables and code as they are.
+  justify?: boolean
   // Highlights, underlines and notes in the PDF (Phase 16): none, the marks,
   // or the marks with notes as footnotes on their page.
   annotations: 'off' | 'highlights' | 'notes'
@@ -37,6 +40,7 @@ export const PDF_DEFAULTS: PdfOptions = {
   size: 11,
   preset: 'jot',
   pageNumbers: true,
+  justify: false,
   annotations: 'highlights',
   customCss: '',
   advancedOpen: false,
@@ -204,6 +208,13 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   .jot-footnote::footnote-marker { content: counter(footnote) '. '; font-family: ${MONO}; color: #868B91; }
   ${o.preset === 'monochrome' ? '.jot-hl-1, .jot-hl-2, .jot-hl-3 { background: #D9D9D9; }' : ''}
   ${PRESETS[o.preset]}
+  ${
+    o.justify
+      ? `/* Justified: after the looks, so it wins over classic's Farsi reset; \\center still wins. Latin text hyphenates. */
+  :root :is(p, li) { text-align: justify; }
+  :root :is(p, li):not([dir="rtl"], [dir="rtl"] *) { hyphens: auto; }`
+      : ''
+  }
   /* Custom CSS, applied last. */
   ${o.customCss}
 `

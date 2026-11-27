@@ -124,7 +124,7 @@ export async function exportPdf(title: string, content: string, options: PdfOpti
   const name = exportFilename(title, 'pdf').replace(/\.pdf$/, '')
   const safeTitle = name.replace(/</g, '&lt;')
   doc.open()
-  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>${printStyles()}</style><style>${printCss}</style></head><body>${body}</body></html>`)
+  doc.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${safeTitle}</title><style>${printStyles()}</style><style>${printCss}</style></head><body>${body}</body></html>`)
   doc.close()
   keepHeadingsWithNext(doc)
   // Chrome names the saved PDF after the top page's title, not the print

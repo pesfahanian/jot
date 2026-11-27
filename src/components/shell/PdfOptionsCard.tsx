@@ -142,6 +142,9 @@ export function PdfOptionsCard({ doc, text, onDone }: { doc: JotDocument; text: 
         <Row label="colours">
           <Choices value={opts.preset} options={['jot', 'monochrome', 'classic'] as const} onChange={(preset) => set({ preset })} />
         </Row>
+        <Row label="justify">
+          <Choices value={opts.justify ? 'on' : 'off'} options={['on', 'off'] as const} onChange={(v) => set({ justify: v === 'on' })} />
+        </Row>
         <Row label="page numbers">
           <Choices value={opts.pageNumbers ? 'on' : 'off'} options={['on', 'off'] as const} onChange={(v) => set({ pageNumbers: v === 'on' })} />
         </Row>
