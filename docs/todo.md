@@ -35,9 +35,9 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 - **PDF justify** switch: paragraphs and list items, any look, either direction, Latin text hyphenated.
 - **Comfy mode text size:** − / + beside "leave", 16.5–23 px, remembered. The column widens with the text.
 - **Docs refreshed:** the welcome guide, guide card, README and CLAUDE.md. Existing workspaces keep their own copy of the welcome document; deleting it and choosing "?" → open the welcome document brings the new one.
+- **Settings text** rewritten shorter, as approved by the owner from a before/after list (the spelling line keeps the "fix" sentence).
 - **Waiting:**
   - the print fix for squeezed table columns (`overflow-wrap: anywhere` → `break-word` in `pdfOptions.ts` and `index.css`), until the owner's second print issue is clear;
-  - the settings copy rewrite, as a before/after for the owner first.
 
 ## Stage 1: languages (owner's staged plan, 2026-11-21; shipped in PR #11)
 

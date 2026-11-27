@@ -39,7 +39,7 @@ export function TranslationSection() {
   return (
     <>
       <SectionHead title="translation" id="settings-translation">
-        A Google Cloud Translation key, used only to translate a selection. No AI is involved. It needs a Google Cloud project with the Cloud Translation API turned on and billing set up — the first 500,000 characters a month are free. Restrict the key to this site and that one API.
+        Your Google Cloud Translation key, used only to translate a selection. No AI. Needs the Cloud Translation API with billing on (500,000 characters a month free). Restrict the key to this site.
       </SectionHead>
       <Grid>
         <Label>key</Label>
@@ -91,7 +91,7 @@ export function TranslationSection() {
         <Label>from</Label>
         <span className="flex items-center gap-2 text-ink-tertiary">
           <LanguagePicker label="translate from" value={prefs.from} detect recent={recent} onChange={(c) => void updateSettings({ translateFrom: c ?? undefined })} className="h-[22px]" />
-          {prefs.from ? '' : 'Google works out the language'}
+          {prefs.from ? '' : 'detected by Google'}
         </span>
         <Label>into</Label>
         <span className="flex items-center gap-2 text-ink-tertiary">
@@ -100,7 +100,7 @@ export function TranslationSection() {
         <Label>already in it</Label>
         <span className="flex items-center gap-2 text-ink-tertiary">
           <LanguagePicker label="translate text already in that language into" value={prefs.back} recent={recent} onChange={(c) => c && void updateSettings({ translateBack: c })} className="h-[22px]" />
-          · the translate popover can change both for one translation
+          · changeable per translation
         </span>
       </Grid>
     </>
