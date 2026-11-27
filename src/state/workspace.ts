@@ -217,11 +217,35 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     const { panes, focusedPaneId } = get()
     const active = panes.find((p) => p.id === focusedPaneId)?.active
     if (!active || isDiffTab(active)) return
-    const rid = renderTab(docIdOf(active))
-    if (panes.some((p) => p.tabs.includes(rid))) {
+    const docId = docIdOf(active)
+    const rid = renderTab(docId)
+    const closeAll = () => {
       for (const p of get().panes) if (p.tabs.includes(rid)) get().closeTab(p.id, rid)
+    }
+    // Pressed on a rendered tab in tab mode: un-render (owner, 2026-11-27).
+    // The rendered tab gives way to its document's own tab — that tab if
+    // the pane has it, or reopened in the rendered tab's place — instead of
+    // closing like any tab, which handed focus to whatever sat to its right.
+    // In split mode the rendered view's own pane just closes, as before.
+    if (active === rid) {
+      void getSettings().then(({ renderIn }) => {
+        if ((renderIn ?? 'tab') !== 'tab') return closeAll()
+        const { panes, focusedPaneId } = get()
+        const here = panes.find((p) => p.id === focusedPaneId && p.tabs.includes(rid))
+        if (!here) return closeAll()
+        set({
+          panes: panes.map((p) => {
+            if (p.id !== here.id) return p
+            const tabs = p.tabs.includes(docId) ? p.tabs.filter((t) => t !== rid) : p.tabs.map((t) => (t === rid ? docId : t))
+            return { ...p, tabs, active: docId }
+          }),
+        })
+        // Its rendered tabs in other panes go too.
+        for (const p of get().panes) if (p.id !== here.id && p.tabs.includes(rid)) get().closeTab(p.id, rid)
+      })
       return
     }
+    if (panes.some((p) => p.tabs.includes(rid))) return closeAll()
     void getSettings().then(({ renderIn }) => {
       const { panes, focusedPaneId } = get()
       const i = panes.findIndex((p) => p.id === focusedPaneId)
