@@ -236,8 +236,9 @@ export function StatusBar({ docsById }: { docsById: Map<string, JotDocument> }) 
           document to the next (owner, 2026-11-17). */}
       <div className="flex items-stretch divide-x divide-border-subtle [&:not(:empty)]:border-r [&:not(:empty)]:border-border-subtle">
         <UpdateReady />
-        {doc && <DirCell doc={doc} text={text} line={cur.line} />}
+        {/* The spell-check icon first, before direction (owner, 2026-11-27). */}
         {doc && <LangCell doc={doc} />}
+        {doc && <DirCell doc={doc} text={text} line={cur.line} />}
         {doc && <TyposCell documentId={doc.id} />}
         {doc && <NotesCell documentId={doc.id} />}
       </div>
