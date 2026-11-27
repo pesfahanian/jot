@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { getSettings, updateSettings } from '@/lib/settings'
 import type { JotDocument } from '@/lib/db'
 import { isCommandKey, keyOfEvent, normKey } from '@/lib/shortcuts'
 import { commandContext, commandForKey } from '@/state/commands'
@@ -20,10 +22,14 @@ import { StatusBar } from './StatusBar'
 import { StorageWarning } from './StorageWarning'
 import { Toast } from './Toast'
 
-// Comfy mode's way out (owner, 2026-11-15): a faint "leave" at the top
-// right that shows while the mouse moves and fades when it rests, so
-// writing has nothing else on screen. Esc and the key leave too.
-function ComfyLeave() {
+// Comfy mode's controls (owner, 2026-11-15; size 2026-11-27): a faint
+// "leave" at the top right, and − / + for the text size beside it, shown
+// while the mouse moves and faded when it rests, so writing has nothing
+// else on screen. Esc and the key leave too. The size is remembered; the
+// column is measured in characters, so it widens with the text and the
+// line length stays the same.
+const COMFY_SIZES = [16.5, 18, 19.5, 21, 23] as const
+function ComfyControls({ size }: { size: number }) {
   const leave = useWorkspace((s) => s.leaveComfy)
   const [shown, setShown] = useState(false)
   useEffect(() => {
@@ -39,18 +45,26 @@ function ComfyLeave() {
       clearTimeout(timer)
     }
   }, [])
+  const at = Math.max(0, COMFY_SIZES.findIndex((s) => s >= size))
+  const step = (by: number) => void updateSettings({ comfySize: COMFY_SIZES[Math.min(COMFY_SIZES.length - 1, Math.max(0, at + by))] })
+  const quiet = 'rounded-md px-2 py-1 font-mono text-[11px] text-muted-foreground hover:bg-hover-lift hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent'
   return (
-    <button
-      type="button"
-      onClick={leave}
-      title="leave comfy mode"
+    <div
       className={cn(
-        'absolute top-3 right-4 z-30 rounded-md px-2 py-1 font-mono text-[11px] text-muted-foreground transition-opacity duration-(--motion-base) hover:bg-hover-lift hover:text-foreground focus-visible:opacity-100',
+        'absolute top-3 right-4 z-30 flex items-center gap-0.5 transition-opacity duration-(--motion-base) focus-within:opacity-100',
         shown ? 'opacity-100' : 'pointer-events-none opacity-0',
       )}
     >
-      leave
-    </button>
+      <button type="button" onClick={() => step(-1)} disabled={at === 0} title="smaller text" aria-label="smaller text" className={quiet}>
+        −
+      </button>
+      <button type="button" onClick={() => step(1)} disabled={at === COMFY_SIZES.length - 1} title="larger text" aria-label="larger text" className={quiet}>
+        +
+      </button>
+      <button type="button" onClick={leave} title="leave comfy mode" className={cn(quiet, 'ml-1.5')}>
+        leave
+      </button>
+    </div>
   )
 }
 
@@ -107,6 +121,7 @@ export function Shell({ docs }: { docs: JotDocument[] }) {
   const panes = useWorkspace((s) => s.panes)
   const sidebarOpen = useWorkspace((s) => s.sidebarOpen)
   const comfy = useWorkspace((s) => !!s.comfy)
+  const comfySize = useLiveQuery(() => getSettings().then((s) => s.comfySize ?? COMFY_SIZES[0]), []) ?? COMFY_SIZES[0]
   const draft = useWorkspace((s) => !!s.draft)
   const docsById = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs])
   const [dropping, setDropping] = useState(false)
@@ -179,6 +194,7 @@ export function Shell({ docs }: { docs: JotDocument[] }) {
     // inside it, and the seam is the canvas showing between them.
     <div
       data-comfy={comfy || undefined}
+      style={comfy ? ({ '--comfy-size': `${comfySize}px`, '--comfy-zoom': String((1.12 * comfySize) / COMFY_SIZES[0]) } as CSSProperties) : undefined}
       className={cn(
         'flex h-svh flex-col gap-(--seam) overflow-hidden rounded-(--radius-tray) border border-border-tray bg-background p-(--tray-pad) text-foreground',
         dropping && 'outline-2 -outline-offset-2 outline-primary',
@@ -198,7 +214,7 @@ export function Shell({ docs }: { docs: JotDocument[] }) {
           <div className="relative flex min-h-0 flex-auto">
             {docs.length === 0 && !draft ? <FirstRun /> : <PaneGrid panes={panes} docsById={docsById} />}
             <Toast />
-            {comfy && <ComfyLeave />}
+            {comfy && <ComfyControls size={comfySize} />}
           </div>
           {!comfy && (
             <div className="relative flex-none">

@@ -51,6 +51,8 @@ export interface Settings {
   // (owner, 2026-10-31); on unless turned off. (Headings: \center, since
   // 2026-11-27.)
   centerTables?: boolean
+  // Comfy mode's text size in px (owner, 2026-11-27); 16.5 unless changed.
+  comfySize?: number
   // Spelling suggestions (Phase 16; was auto-fix, hence the name); off
   // unless turned on. spellIgnore: words never marked, lowercase.
   autofix?: boolean
