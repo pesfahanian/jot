@@ -50,5 +50,20 @@ describe('pdf options → print CSS', () => {
   it('gives Farsi word gaps Vazirmatn\'s space, whatever the font', () => {
     for (const font of ['sans', 'serif', 'mono'] as const) expect(pdfCss({ ...PDF_DEFAULTS, font })).toMatch(/\[dir="rtl"\] \{ line-height: 1\.8; font-family: "Vazirmatn Spaces", /)
   })
+  it('puts the page number where asked, bottom centre by default', () => {
+    expect(pdfCss(PDF_DEFAULTS)).toContain('@bottom-center { content: counter(page)')
+    expect(pdfCss({ ...PDF_DEFAULTS, pageNumberAt: 'top-right' })).toContain('@top-right { content: counter(page)')
+    expect(pdfCss({ ...PDF_DEFAULTS, pageNumberAt: 'top-left' }, true)).toContain('@top-left { content: counter(page, persian)')
+    expect(pdfCss({ ...PDF_DEFAULTS, pageNumbers: false, pageNumberAt: 'top-left' })).not.toContain('counter(page')
+  })
+  it('scales line height and block gaps with line spacing', () => {
+    expect(pdfCss(PDF_DEFAULTS)).toContain('line-height: 1.55; margin: 0; }')
+    const compact = pdfCss({ ...PDF_DEFAULTS, spacing: 'compact' })
+    expect(compact).toContain('line-height: 1.395; margin: 0; }')
+    expect(compact).toContain('[dir="rtl"] { line-height: 1.62;')
+    const relaxed = pdfCss({ ...PDF_DEFAULTS, spacing: 'relaxed' })
+    expect(relaxed).toContain('line-height: 1.782; margin: 0; }')
+    expect(relaxed).toContain('p, ul, ol, blockquote, pre, table { margin: 0 0 1.035em; }')
+  })
 })
 

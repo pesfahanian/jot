@@ -12,6 +12,15 @@ export type Orientation = 'portrait' | 'landscape'
 export type Margins = 'narrow' | 'normal' | 'wide'
 export type PdfFont = 'sans' | 'serif' | 'mono'
 export type Preset = 'jot' | 'monochrome' | 'classic'
+// Where the page number sits, in the page's margin (owner, 2026-11-28):
+// physical sides, whatever the document's direction.
+export type NumberAt = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
+export const NUMBER_PLACES: readonly NumberAt[] = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right']
+// Line spacing (owner, 2026-11-28): the font's line height, and the gap
+// between blocks, scaled together.
+export type Spacing = 'compact' | 'regular' | 'relaxed'
+export const SPACINGS: readonly Spacing[] = ['compact', 'regular', 'relaxed']
+const SPACING: Record<Spacing, number> = { compact: 0.9, regular: 1, relaxed: 1.15 }
 
 export interface PdfOptions {
   page: PageSize
@@ -21,6 +30,8 @@ export interface PdfOptions {
   size: number // body, in points
   preset: Preset
   pageNumbers: boolean
+  pageNumberAt?: NumberAt
+  spacing?: Spacing
   // Paragraphs and list items justified (owner, 2026-11-27), in any look and
   // any direction; headings, tables and code as they are.
   justify?: boolean
@@ -40,6 +51,8 @@ export const PDF_DEFAULTS: PdfOptions = {
   size: 11,
   preset: 'jot',
   pageNumbers: true,
+  pageNumberAt: 'bottom-center',
+  spacing: 'regular',
   justify: false,
   annotations: 'highlights',
   customCss: '',
@@ -136,8 +149,10 @@ const PRESETS: Record<Preset, string> = {
 export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): string {
   const font = FONT_STACK[o.font]
   const m = marginMm(o.margins, o.page)
+  const k = SPACING[o.spacing ?? 'regular']
+  const lh = (n: number) => +(n * k).toFixed(3)
   const pageNumber = o.pageNumbers
-    ? `@bottom-center { content: counter(page${rtl ? ', persian' : ''}); font-family: ${MONO}; font-size: 8pt; color: ${NUMBER_INK[o.preset]}; }`
+    ? `@${o.pageNumberAt ?? 'bottom-center'} { content: counter(page${rtl ? ', persian' : ''}); font-family: ${MONO}; font-size: 8pt; color: ${NUMBER_INK[o.preset]}; }`
     : ''
   return `
   @page {
@@ -151,7 +166,7 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   /* Fills and rules print even with the print dialog's "Background
      graphics" unticked (its default). */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: ${font.stack}; font-size: ${o.size}pt; line-height: ${font.lineHeight}; margin: 0; }
+  body { font-family: ${font.stack}; font-size: ${o.size}pt; line-height: ${lh(font.lineHeight)}; margin: 0; }
   /* Sizes scale with the body, as the rendered view's 22 / 19 / 16 over
      14.5. */
   h1, h2, h3, h4, h5, h6 { font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; margin: 1.3em 0 0.45em; break-after: avoid; }
@@ -160,7 +175,7 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   h1 { font-size: 1.52em; } h2 { font-size: 1.31em; } h3 { font-size: 1.1em; } h4, h5, h6 { font-size: 1em; }
   body > :first-child, .jot-keep:first-child > :first-child { margin-top: 0; }
   p { orphans: 3; widows: 3; }
-  p, ul, ol, blockquote, pre, table { margin: 0 0 0.9em; }
+  p, ul, ol, blockquote, pre, table { margin: 0 0 ${lh(0.9)}em; }
   ul { list-style: disc; padding-inline-start: 1.4em; } ol { list-style: decimal; padding-inline-start: 1.6em; }
   li:has(> input[type="checkbox"], > .jot-li > input[type="checkbox"]) { list-style: none; margin-inline-start: -1.4em; }
   ol[dir="rtl"], [dir="rtl"] ol { list-style-type: persian; }
@@ -171,7 +186,7 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   pre { white-space: pre-wrap; direction: ltr; text-align: left; }
   /* Tables run a little smaller, and long cell text wraps, so wide tables
      fit the text width. */
-  table { border-collapse: collapse; font-size: 0.9em; line-height: 1.4; max-width: 100%;${center.tables ? ' margin-left: auto; margin-right: auto;' : ''} }
+  table { border-collapse: collapse; font-size: 0.9em; line-height: ${lh(1.4)}; max-width: 100%;${center.tables ? ' margin-left: auto; margin-right: auto;' : ''} }
   /* Columns are sized by whole words (break-word): "anywhere" let a short
      label column be squeezed to a letter (اطلاعا|ت, owner 2026-11-27). Links
      and code, where unbreakable runs come from, may still break anywhere, so
@@ -186,17 +201,17 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   .jot-pagebreak { break-after: page; height: 0; margin: 0; }
   img { max-width: 100%; }
   pre, blockquote, figure, img, .jot-math-block, .jot-keep { break-inside: avoid; }
-  .jot-diagram { margin: 0 0 0.9em; }
+  .jot-diagram { margin: 0 0 ${lh(0.9)}em; }
   .jot-diagram-body { padding: 14px; text-align: center; }
   .jot-diagram-body svg { max-width: 100%; max-height: 110mm; height: auto; }
   .jot-diagram figcaption { border-top: 1px solid #E6E8EA; padding: 5px 12px; font-family: ${MONO}; font-size: 7.5pt; color: #868B91; }
   .jot-diagram-error { padding: 8px 12px 0; font-family: ${MONO}; font-size: 8pt; color: #B32035; }
-  .jot-math-block { margin: 0 0 0.9em; }
+  .jot-math-block { margin: 0 0 ${lh(0.9)}em; }
   /* Farsi and mixed documents, as in the rendered view. */
   :not(pre) > code, .katex, a[dir="ltr"] { direction: ltr; unicode-bidi: isolate; }
   /* Farsi word gaps are Vazirmatn's whatever the font (index.css "Vazirmatn
      Spaces"); Latin words inside keep the chosen font, code its own. */
-  [dir="rtl"] { line-height: 1.8; font-family: "Vazirmatn Spaces", ${font.stack}; }
+  [dir="rtl"] { line-height: ${lh(1.8)}; font-family: "Vazirmatn Spaces", ${font.stack}; }
   :is(h1, h2, h3, h4, h5, h6)[dir="rtl"] { letter-spacing: 0; line-height: 1.5; }
   em .jot-fa { font-style: normal; font-weight: 600; }
   strong .jot-fa { font-style: normal; font-weight: 800; }
