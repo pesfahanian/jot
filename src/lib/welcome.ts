@@ -102,7 +102,7 @@ To see what changed between two texts, right-click a document and choose **compa
 
 ## writing in farsi
 
-Farsi works as naturally as English. Each paragraph, list or table reads right-to-left or left-to-right by its own majority script, while code, links and formulas inside Farsi text keep reading left-to-right. When a document has Farsi in it, the **dir** cell in the bar at the bottom shows the direction, and can set the whole document right-to-left or left-to-right instead. Lists can be numbered in Persian digits (۱. ۲.), and « or » typed over a selection wraps it in «guillemets». For a diagram that flows right-to-left, write **flowchart RL**.
+Farsi works as naturally as English. Each paragraph, list or table reads right-to-left or left-to-right by its own majority script, while code, links and formulas inside Farsi text keep reading left-to-right. When a document has Farsi in it, a small ¶ icon in the bar at the bottom shows which way the current line reads, and can set the whole document right-to-left or left-to-right instead. Lists can be numbered in Persian digits (۱. ۲.), and « or » typed over a selection wraps it in «guillemets». For a diagram that flows right-to-left, write **flowchart RL**.
 
 ## where your writing lives
 

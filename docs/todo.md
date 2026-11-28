@@ -29,7 +29,7 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 
 - **Un-render.** In tab mode, the eye on a rendered tab gives way to the document's own tab, reopened in place if it was closed. It used to close like any tab, handing focus to its right-hand neighbour. Split mode is unchanged.
 - **« or » wraps a selection** as «text», as the backtick does.
-- **Status bar:** the spell-check icon comes first, before direction.
+- **Status bar:** the spell-check icon comes first, its typo count beside it, then direction and notes. Direction is now an icon (owner, 2026-11-28): a pilcrow pointing the way the cursor's line reads, quiet when automatic and ink when forced, with the details in its tooltip and menu.
 - **Your words:** the ignored-word list is editable in settings → editor, one word per line, pasted in bulk.
 - **`\center`** at the start of a line centres it (a paragraph or a heading) in the rendered view and the PDF. The "centre top-level headings" setting is removed (owner's call).
 - **PDF justify** switch: paragraphs and list items, any look, either direction, Latin text hyphenated.
