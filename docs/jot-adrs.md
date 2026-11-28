@@ -161,3 +161,5 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 **Reasoning:** The interaction model was designed and tested exclusively at desktop widths. A mobile-adapted version of multi-pane editing, hover controls, and right-click menus would be a different product, not a smaller version of this one.
 
 **Consequences:** No responsive QA needed beyond confirming the guard triggers correctly at the threshold. Threshold set at 1000px — the lower bound of what was actually tested throughout design.
+
+**Amendment (owner, 2026-11-28):** The threshold follows the layout on screen, since the sidebar can now hide and comfy mode shows one column of text: 1000px for the full shell, 760px with the sidebar hidden, and 640px in comfy mode (`src/lib/minWidth.ts`). Still no reflow. To know the layout, the app stays mounted under the notice instead of unmounting.

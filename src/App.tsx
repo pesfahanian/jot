@@ -6,16 +6,19 @@ import { useDocuments } from '@/state/hooks'
 import { docIdOf, isDiffTab } from '@/state/layout'
 import { useApplyTheme, useTheme } from '@/state/theme'
 import { useApplyMotion } from '@/lib/motion'
+import { minWidthFor } from '@/lib/minWidth'
 import { useWorkspace } from '@/state/workspace'
 import { dropOrphanAnnotations } from '@/state/annotations'
 
-// Desktop only (ADR-011): below 1000px nothing of the app mounts — only the
-// too-narrow screen. Resizing across the line swaps live, in either direction.
-const MIN_WIDTH = 1000
-const wide = window.matchMedia(`(min-width: ${MIN_WIDTH}px)`)
+// Desktop only (ADR-011): too narrow a window shows only the too-narrow
+// notice. How narrow depends on the layout (owner, 2026-11-28): the full
+// shell needs 1000px, with the sidebar hidden 760, in comfy mode — one
+// column of text — 640. The app stays mounted underneath, so it knows its
+// layout (and keeps its editors) while the notice covers it; resizing across
+// the line swaps live, in either direction. Numbers in lib/minWidth.ts.
 const subscribeWidth = (fn: () => void) => {
-  wide.addEventListener('change', fn)
-  return () => wide.removeEventListener('change', fn)
+  window.addEventListener('resize', fn)
+  return () => window.removeEventListener('resize', fn)
 }
 
 // A whole-window notice in place of the app: the mark, a heading, a line.
@@ -90,14 +93,26 @@ function Workspace() {
 }
 
 function App() {
-  const isWide = useSyncExternalStore(subscribeWidth, () => wide.matches)
+  const width = useSyncExternalStore(subscribeWidth, () => window.innerWidth)
+  const needs = useWorkspace(minWidthFor)
   const theme = useTheme()
   useApplyTheme(theme.resolved)
   useApplyMotion()
   const storageOk = useStorageOk()
-  if (!isWide) return <TooNarrow />
   if (storageOk === false) return <NoStorage />
-  return <Workspace />
+  const narrow = width < needs
+  return (
+    <>
+      <div inert={narrow} aria-hidden={narrow || undefined} className={narrow ? 'invisible' : undefined}>
+        <Workspace />
+      </div>
+      {narrow && (
+        <div className="fixed inset-0 z-[100]">
+          <TooNarrow />
+        </div>
+      )}
+    </>
+  )
 }
 
 export default App
