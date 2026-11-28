@@ -48,7 +48,7 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 
 ## ADR-004: No backend for AI features — client-side OpenRouter key
 
-**Status:** Accepted
+**Status:** Accepted; its AI providers removed 2026-11-15 (amendment 3), the no-backend rule kept
 
 **Context:** The flagship AI feature (style review) needs to call an LLM. Jot has no server anywhere, by design, for hosting-cost and complexity reasons.
 
@@ -62,6 +62,13 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 
 **Amendment 2 (owner, Phase 12):** OpenAI and Anthropic join as third and fourth providers, again called straight from the browser: OpenAI with a Bearer header, Anthropic with the `anthropic-dangerous-direct-browser-access` header this ADR originally counted against it — acceptable because the key is the person's own and never leaves their browser except to Anthropic. The provider switch becomes a dropdown, and each provider gets a model chain the person edits: the model reviews run on, then fallbacks tried in order when a model is unavailable (404/429/5xx, Anthropic's 529), with suggestions read from the provider's own model list. Each new host is added to `connect-src` in `public/_headers`.
 
+
+**Amendment 3 (owner, 2026-11-15 onward):** The AI suite is removed (code parked on `parked/ai`), and with it every AI provider and key. The rule this ADR set stands: no backend. What remains outside Jot's own origin:
+- Google Cloud Translation, for translating a selection, called from the browser with the person's own key in a header (Phase 16).
+- Cloudflare Web Analytics, cookie-free (2026-11-16).
+- Spell-check language packs, which come from jot.software itself (2026-11-21).
+
+`public/_headers` lists exactly these.
 ---
 
 ## ADR-005: Vite + React + shadcn, not Next.js
@@ -122,7 +129,7 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 
 ## ADR-009: AI review flags require an explicit decision — nothing auto-applies
 
-**Status:** Accepted
+**Status:** Retired 2026-11-15 with the AI style review. Its principle lives on in spelling suggestions: nothing changes until the person clicks, and "fix all" takes only the sure fixes.
 
 **Context:** The AI Style Review feature proposes edits at varying confidence levels, from a one-word mechanical fix to "flagged, no fix exists." It would be technically simpler to auto-apply the highest-confidence tier and only surface the uncertain ones.
 
@@ -136,7 +143,7 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 
 ## ADR-010: No command palette, no quick-switch (Cmd+P) — removed, not deferred
 
-**Status:** Accepted
+**Status:** Superseded: the palette and customisable shortcuts were built in Phase 15 (amendment 2)
 
 **Context:** Both a VSCode-style command palette and a Cmd+P "quick-switch" document finder were explored during design and fully specified — quick-switch had a working mockup: a ranked list, open documents first, fuzzy filtering.
 
@@ -148,11 +155,13 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 
 **Amendment (owner, after v1.0.0):** The removal was a planning expedient, not a product position — it was declared to stop the idea being re-raised while scoping v1. The owner does want a full command palette with user-customisable keyboard shortcuts, as a far-future item (`docs/todo.md`). Until that work is explicitly started, the rule above still holds: don't add either as a side effect of other work.
 
+
+**Amendment 2 (owner, 2026-10-14 → Phase 15):** Started and built. The command palette (⌘K: every command, and any document by name) and a shortcut editor in settings, with remaps checked against the editor's keymap and the browser's own keys. They are built as designed in the round-4 design, not as side effects of other work.
 ---
 
 ## ADR-011: Desktop only, no responsive layout
 
-**Status:** Accepted
+**Status:** Accepted, threshold amended 2026-11-28
 
 **Context:** Every design frame across this project was rendered at 1000–1400px. The interaction model — multi-pane layout, hover-dependent controls, right-click context menus — has no mobile equivalent, and this was flagged as an unaddressed gap in the design system's own inventory.
 
@@ -161,3 +170,5 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 **Reasoning:** The interaction model was designed and tested exclusively at desktop widths. A mobile-adapted version of multi-pane editing, hover controls, and right-click menus would be a different product, not a smaller version of this one.
 
 **Consequences:** No responsive QA needed beyond confirming the guard triggers correctly at the threshold. Threshold set at 1000px — the lower bound of what was actually tested throughout design.
+
+**Amendment (owner, 2026-11-28):** The threshold follows the layout on screen, since the sidebar can now hide and comfy mode shows one column of text: 1000px for the full shell, 760px with the sidebar hidden, and 640px in comfy mode (`src/lib/minWidth.ts`). Still no reflow. To know the layout, the app stays mounted under the notice instead of unmounting.

@@ -1,29 +1,29 @@
 # Jot — Product & Technical Requirements
 
-Consolidates the interaction spec, the feature-research decisions, the final design system, and the ten ADRs into one document. This is the entry point for understanding what Jot is; it points to the companion documents for full detail rather than repeating them.
+The entry point for understanding what Jot is. It consolidates the ADRs, the design system and the decisions made since v1, and points to the companion documents for detail. Kept current with the shipped app (last brought up to date 2026-11-28). Where Jot started somewhere else, the history is in the ADRs' amendments and `docs/todo.md`.
 
 ## 1. Product overview
 
-Jot is a personal, minimal markdown/writing editor — built by and for one person, a backend engineer, to replace stackedit.io as a daily-driver browser tab. Not a product for anyone else, not indexed, not shared. It needs to feel fast to open and quiet to live inside for hours.
+Jot is a personal, minimal markdown/writing editor, built by and for one person (a backend engineer) to replace stackedit.io as a daily-driver browser tab. It runs at jot.software. It needs to feel fast to open and quiet to live inside for hours. The owner writes in English and Farsi, so Farsi is first-class throughout.
 
 ## 2. Goals
 
-- Real editor power: VSCode-style keybindings, native spellcheck, fast and light (see ADR-002, ADR-005).
-- A genuinely restrained shell: no formatting toolbar, no command palette, no quick-switch — these are standing constraints, not v1 cuts (ADR-010).
-- A flagship AI feature (Style Review) that never changes the person's own words without an explicit decision on each change (ADR-009).
-- Two real, switchable themes, light and dark, sharing identical shapes and differing only in color (ADR-006, and the design system's floating-panel shell).
-- Zero backend, fully functional offline once loaded.
+- **Real editor power:** VSCode-style keybindings, a command palette and customisable shortcuts, spell-checking and fast, light performance (ADR-002, ADR-005, ADR-010 amendments).
+- **A restrained shell:** no formatting toolbar, ever. Controls appear where they're needed and stay quiet otherwise.
+- **Two real themes**, light and dark, with identical shapes, differing only in colour (ADR-006).
+- **Farsi as naturally as English:** direction by paragraph, Farsi typography, Persian digits, right-to-left PDFs.
+- **Zero backend**, fully usable offline once loaded.
 
 ## 3. Non-goals
 
-Explicit, not merely unaddressed — recorded so none of these get quietly reintroduced during implementation:
+These are explicit decisions, not gaps:
 
-- No multi-user, no real-time collaboration, no cross-device sync (ADR-003, ADR-004).
-- No encryption or "secure note" affordance, despite informal use for things like passwords.
-- No PWA install banner or custom offline indicator — the browser's native prompt covers installability.
-- No nested folders — tags cover the organizational need instead (ADR-007).
-- No custom VSCode theme import (ADR-006).
-- No multi-provider AI key management for v1 — OpenRouter only.
+- **No AI.** The AI suite (style review, AI mode and its chat, document translation) was built in Phases 5–17 and removed on 2026-11-15 because nobody used it. Its code is parked on the `parked/ai` branch.
+- **No accounts, sync, collaboration or multi-device workspace** (ADR-003, ADR-004).
+- **No encryption** or "secure note" affordance.
+- **No nested folders.** Six colour tags cover organisation (ADR-007).
+- **No custom VSCode theme import** (ADR-006).
+- **No mobile or responsive layout** (ADR-011).
 
 ## 4. Tech stack
 
@@ -31,75 +31,74 @@ Full reasoning lives in the ADRs; this is the summary.
 
 | Layer | Choice | ADR |
 |---|---|---|
-| Framework | Vite + React | ADR-005 |
-| Components | shadcn/ui | ADR-005 |
+| Framework | Vite + React + TypeScript, zustand for state | ADR-005 |
+| Components | shadcn/ui (Radix), Tailwind v4 | ADR-005 |
 | Editor | CodeMirror 6 + `@replit/codemirror-vscode-keymap` | ADR-002 |
-| Storage | IndexedDB | ADR-003 |
-| AI integration | Client-side OpenRouter, user's own key | ADR-004 |
+| Storage | IndexedDB via Dexie | ADR-003 |
+| Rendering | marked, KaTeX, Mermaid; Paged.js for PDF pagination | — |
+| Spell-check | Hunspell compiled to WebAssembly, in a worker | open decision #30 |
+| Network | Only Google Cloud Translation (the user's own key), Cloudflare Web Analytics, and Jot's own files | ADR-004 + amendments |
+| Hosting | Static site on Cloudflare, with a service worker for offline use | — |
 | Backend | None | ADR-003, ADR-004 |
 
 ## 5. Data model
 
-Not previously written down as a unified model — synthesized here from the interaction spec, the design docs, and the ADRs. This is the shape a coding agent should build storage and state around.
+IndexedDB tables (`src/lib/db.ts`):
 
-**Document**
-- `id`
-- `title`
-- `content` (raw markdown)
-- `color` — one of 6 fixed slots, or none (ADR-007); assignment replaces, never additive
-- `pinned` (boolean)
-- `createdAt`, `updatedAt` — drives relative-timestamp display and date sort
+- **documents:**
+  - `id`, `title`, `content` (raw markdown);
+  - `color`: one of 6 fixed slots, or none; assigning replaces (ADR-007);
+  - `pinned`, `createdAt`, `updatedAt`;
+  - `dir`: auto / ltr / rtl;
+  - `autoTitle`: the title follows the first line until renamed;
+  - `spellLatin`, `spellArabic`: this document's spell-check languages, or `off`.
+- **settings** (one record):
+  - theme, animations and minimap;
+  - rendered-view placement, and centred tables;
+  - spell-check on/off, your words (`spellIgnore`), the Latin-script default language;
+  - translation key and default languages, recent languages;
+  - keyboard shortcuts;
+  - PDF options (`src/lib/pdfOptions.ts`);
+  - comfy-mode text size;
+  - first-run and storage-warning flags.
+- **workspace:** the pane layout, tabs, sidebar state, sort and filter.
+- **annotations:** highlights, underlines and notes, anchored to document text.
+- **comparisons:** the two sides of each open diff.
 
-**Settings** (single record)
-- `openRouterApiKey`
-- `keyStatus` — untested / valid / invalid / offline, plus `lastValidatedAt` (the key panel shows "tested 2 min ago," which means this persists, not just a session check)
-- `theme` — light / dark / system
-
-**ReviewSession** (per document, created when a style review is run)
-- `rulesetVersion`
-- `flags`: a list of **ReviewFlag**
-  - `id` (rule ID, e.g. `VOC-014`)
-  - `family` — tier1 / tier1b / tier2 / spelling / grammar / punctuation
-  - `kind` — replace / delete / insert / flag
-  - `spanStart`, `spanEnd` — anchors into the document text
-  - `before`, `after`
-  - `rationale`
-  - `status` — pending / accepted / rejected / ignored / dismissed / edited
-  - `userText` — set only when `status` is `edited`
-
-Decided vs. proposed counts, and whether "Apply" is enabled, are derived from `flags[].status` — never stored redundantly (ADR-009).
+Backups (`.zip`) hold documents with their tags, pins and dates; never keys or settings. Language packs live in Cache Storage, outside IndexedDB and outside backups.
 
 ## 6. Feature set
 
-Summary only — each item's full behavior is specified elsewhere.
+A summary only; `CLAUDE.md` maps each feature to its code, and the welcome guide (`src/lib/welcome.ts`) is the user-facing tour.
 
-| Area | Spec location |
+| Area | What it covers |
 |---|---|
-| Shell: sidebar, tabs, panes, search, tags, delete/undo, export, empty states | Design system doc + missing-flows spec |
-| AI Style Review: tiers, proofing, bubbles, review log, apply flow | Interaction spec |
-| Theming: light/dark/system, floating-panel shell, all tokens | Design system doc, final round |
-| Settings: API key panel | API-key screen spec |
+| Shell | Sidebar (search, sort, colour filter, hide), tabs, up to 3 × 2 panes with drag and resize, the command palette, comfy mode with its text size, the status bar |
+| Writing | Continuous autosave (ADR-008), list continuation (including Persian-digit lists), formatting with Prettier, wrapping a selection in backticks or «guillemets», `\newpage` and `\center` |
+| Rendering | Live rendered view with scroll sync; GFM, KaTeX math, Mermaid diagrams, highlighted code; Farsi direction by block |
+| Export | Markdown, plain text, PDF. The PDF card covers page, margins, font, size, look, justify, line spacing, page-number position, annotations and custom CSS. A workspace `.zip` backup and import |
+| Annotations | Highlights, underlines and notes beside the text; shown in the rendered view; optional in PDF and Markdown export |
+| Spelling | Suggestions in English, built in. Packs for Farsi, Arabic, French, Spanish, German and Dutch. Your words. Per-document language switches |
+| Translate | A selection, through Google Cloud Translation with the user's key, with default and per-translation languages |
+| Compare | A diff of two documents or pasted text, both sides editable |
+| Settings | Editor, languages, appearance, keyboard shortcuts, translation, storage and backup, about |
 
-## 7. Product decisions resolved here
+## 7. Decisions recorded here
 
-Two items were explicitly left open in earlier documents, deferred to "the product spec." Resolving them now, flagged clearly since they're new, not previously agreed:
-
-- **Leaving a review with undecided flags.** Proposed: the in-progress `ReviewSession` persists per document and is resumable, rather than discarded on exit. This matches the same philosophy behind continuous autosave (ADR-008) — closing a review shouldn't be able to silently lose work any more than closing a document can.
-- **What "Plain text" export means.** Proposed: markdown syntax stripped to clean prose, not the raw source with a renamed extension. A plain-text export that still contains `##` and `**` isn't actually plain text in any useful sense. **Owner (2026-10-04, open-decisions #10): the reverse — plain text is the document exactly as written, markdown included, saved as `.txt`.**
-
-Both are proposals, not settled facts — worth a direct yes/no before they go into a ticket.
+- **Plain-text export** is the document exactly as written, markdown included, saved as `.txt` (owner, open decision #10).
+- **The minimum window width** follows the layout: 1000 / 760 / 640 px (ADR-011 amendment).
+- Later decisions are banked in `docs/open-decisions.md` and `docs/todo.md`.
 
 ## 8. Non-functional requirements
 
-- Fully usable offline once the page has loaded once (no backend, no network dependency for core editing).
-- No dependency on Chromium-only APIs (ADR-003 rules this out structurally).
-- No memory or bundle-size target more specific than "light" was set numerically — see ADR-005's reasoning on why this wasn't quantified further.
+- **Offline:** fully usable once the page has loaded once (service worker).
+- **Browsers:** no dependency on Chromium-only APIs (ADR-003). Support is in `docs/browser-support.md`.
+- **Performance:** "light", measured in `docs/performance.md`. Jot is lighter than stackedit like for like.
 
 ## 9. Companion documents
 
-- **ADRs** — architecture and rejected alternatives, one decision per entry.
-- **AI Style Review interaction spec** — full state machine for the flagship feature.
-- **Design system, final round** — every token, both themes, plus the floating-panel shell structure.
-- **Feature-research document** — the original comparative research behind tags, search, deletion, and the other behavior decisions in §6.
-
-Ticket-level detail (new-document flow specifics, file-drop import, tab-overflow menu contents, and similar small items still marked open in the design docs) is resolved when each ticket is written, not here.
+- **ADRs** (`jot-adrs.md`): architecture and rejected alternatives, with amendments as decisions changed.
+- **Tickets** (`jot-tickets.md`): the original phased build plan with acceptance criteria (Phases 0–6). Every phase and round since is planned in `docs/todo.md`.
+- **Design system, final round** (`docs/design/`): every token, both themes, the floating-panel shell.
+- **`docs/todo.md`:** the roadmap and every round since v1. **`docs/open-decisions.md`:** decisions, with the owner's rulings.
+- **AI Style Review interaction spec:** historical. The feature was removed on 2026-11-15.

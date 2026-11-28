@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, PanelRight, PanelRightDashed, SpellCheck } from 'lucide-react'
+import { Check, PanelRight, PanelRightDashed, PilcrowLeft, PilcrowRight, SpellCheck } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { hasRtl, lineDirections, type DirSetting } from '@/lib/direction'
 import { updateDocument } from '@/lib/documents'
@@ -57,9 +57,16 @@ function DirCell({ doc, text, line }: { doc: JotDocument; text: string; line: nu
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" title="text direction of this document" className="flex items-center px-2 hover:bg-hover-lift data-[state=open]:bg-hover-lift">
-          <span className="text-muted-foreground">dir</span>&nbsp;{setting}
-          {setting === 'auto' && <span className="text-muted-foreground">&nbsp;·&nbsp;{resolved}</span>}
+        {/* An icon (owner, 2026-11-28): the pilcrow points the way the cursor's
+            line reads; quiet while the direction is automatic, ink when the
+            document forces one. The words are in the tooltip and the menu. */}
+        <button
+          type="button"
+          aria-label="text direction"
+          title={`direction: ${setting}${setting === 'auto' ? ` · this line ${resolved}` : ''}`}
+          className={cn('flex items-center px-2 hover:bg-hover-lift hover:text-foreground data-[state=open]:bg-hover-lift', setting === 'auto' ? 'text-secondary-foreground' : 'text-foreground')}
+        >
+          {resolved === 'rtl' ? <PilcrowLeft size={13} strokeWidth={1.75} aria-hidden /> : <PilcrowRight size={13} strokeWidth={1.75} aria-hidden />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" sideOffset={5} className="w-[220px]">
@@ -236,9 +243,11 @@ export function StatusBar({ docsById }: { docsById: Map<string, JotDocument> }) 
           document to the next (owner, 2026-11-17). */}
       <div className="flex items-stretch divide-x divide-border-subtle [&:not(:empty)]:border-r [&:not(:empty)]:border-border-subtle">
         <UpdateReady />
-        {doc && <DirCell doc={doc} text={text} line={cur.line} />}
+        {/* The spell-check icon first, its typo count beside it, then direction
+            and notes (owner, 2026-11-27 / 28). */}
         {doc && <LangCell doc={doc} />}
         {doc && <TyposCell documentId={doc.id} />}
+        {doc && <DirCell doc={doc} text={text} line={cur.line} />}
         {doc && <NotesCell documentId={doc.id} />}
       </div>
       <div className="flex-auto" />

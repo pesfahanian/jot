@@ -92,17 +92,22 @@ export const cutEmptyLastLine = EditorView.domEventHandlers({
 })
 
 // A backtick typed over a selection wraps it in backticks, as VSCode does
-// for markdown; quotes and brackets already wrap (closeBrackets). With
-// nothing selected it's an ordinary backtick, so typing a ``` fence is
+// for markdown; quotes and brackets already wrap (closeBrackets). Farsi's
+// guillemets too (owner, 2026-11-27): « or » over a selection gives
+// «selection», whichever of the two the keyboard sends. With nothing
+// selected each is an ordinary character, so typing a ``` fence is
 // undisturbed. The selection stays on the wrapped text.
-export const wrapInBackticks = EditorView.inputHandler.of((view, _from, _to, text) => {
+const WRAPS: Record<string, [string, string]> = { '`': ['`', '`'], '«': ['«', '»'], '»': ['«', '»'] }
+export const wrapSelection = EditorView.inputHandler.of((view, _from, _to, text) => {
   const { state } = view
-  if (text !== '`' || state.readOnly || state.selection.ranges.every((r) => r.empty)) return false
+  const wrap = WRAPS[text]
+  if (!wrap || state.readOnly || state.selection.ranges.every((r) => r.empty)) return false
+  const [open, close] = wrap
   view.dispatch(
     state.changeByRange((r) =>
       r.empty
-        ? { changes: { from: r.from, insert: '`' }, range: EditorSelection.cursor(r.from + 1) }
-        : { changes: [{ from: r.from, insert: '`' }, { from: r.to, insert: '`' }], range: EditorSelection.range(r.anchor + 1, r.head + 1) },
+        ? { changes: { from: r.from, insert: text }, range: EditorSelection.cursor(r.from + 1) }
+        : { changes: [{ from: r.from, insert: open }, { from: r.to, insert: close }], range: EditorSelection.range(r.anchor + 1, r.head + 1) },
     ),
     { userEvent: 'input.type', scrollIntoView: true },
   )

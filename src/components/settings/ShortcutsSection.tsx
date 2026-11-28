@@ -146,7 +146,7 @@ export function ShortcutsSection() {
           )
         })}
       </div>
-      <p className="text-[12px] leading-normal text-pretty text-ink-tertiary">The editor's own keys — typing, selection, find, format — follow VS Code and aren't listed here.</p>
+      <p className="text-[12px] leading-normal text-pretty text-ink-tertiary">Editor keys (typing, selection, find, format) follow VS Code and aren't listed.</p>
     </div>
   )
 }

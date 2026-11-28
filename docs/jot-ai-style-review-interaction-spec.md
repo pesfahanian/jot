@@ -1,5 +1,7 @@
 # Jot — AI Style Review: Interaction Spec (v1)
 
+> **Historical.** The AI style review was removed from Jot on 2026-11-15, because nobody used it. Its code is parked on the `parked/ai` branch. This spec describes that feature, not the shipped app.
+
 > Imported from the Claude Design project (`uploads/jot-ai-style-review-interaction-spec.md`) during Phase 5. The illustrative rule IDs in §9 are superseded by the real ones in `src/review/ruleset/RULES.md` (see the addendum in `jot-tickets.md`, Phase 5).
 
 This document specifies behavior only — states, transitions, gating rules, keyboard model. No colors, fonts, spacing, or component styling. Visual design is decided separately and layers on top of everything here.

@@ -90,11 +90,29 @@ const pageBreak: TokenizerAndRendererExtension = {
   renderer: () => '<div class="jot-pagebreak" role="separator" aria-label="page break"></div>\n',
 }
 
+// \center at the start of a line (owner, 2026-11-27): that line is
+// centred in the rendered view and the PDF — a paragraph, or a heading
+// (\center # Title). One line only; like \newpage it ends a paragraph above
+// it. Inside code it's just text.
+const CENTER = /^[ \t]*\\center[ \t]+([^\n]*\S[^\n]*)(?:\n|$)/
+const centerLine: TokenizerAndRendererExtension = {
+  name: 'center',
+  level: 'block',
+  start: (src) => src.match(/^[ \t]*\\center[ \t]+\S/m)?.index,
+  tokenizer(src) {
+    const m = CENTER.exec(src)
+    if (m) return { type: 'center', raw: m[0], tokens: this.lexer.blockTokens(m[1].trim(), []) }
+  },
+  renderer(token) {
+    return `<div class="jot-center">${this.parser.parse(token.tokens ?? [])}</div>\n`
+  },
+}
+
 function load(): Promise<Marked> {
   instance ??= import('marked').then(({ Marked }) => {
     const m = new Marked({ gfm: true })
     m.use(mathExtension)
-    m.use({ extensions: [pageBreak] })
+    m.use({ extensions: [pageBreak, centerLine] })
     m.use({
       renderer: {
         html({ text }) {

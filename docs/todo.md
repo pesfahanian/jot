@@ -25,7 +25,28 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 | **17: AI mode** ✓ (built 2026-10-20, branch `phase-17`; prompts tested against a stubbed provider only — live tuning with a real key still open) | The mode and its transition; chat with local per-document history (deleted with the document, kept through undo; in the zip — lean yes); AI notes queued and sent Claude Design style, personal notes by switch; a proposals prompt (edits anchored like review flags) and one results screen for every run, the style review folded in, with the review / diff switch (as decided / all accepted); full translation to a new side-by-side document | 14b, 16 (notes); prompt work: proposals and translation (Farsi ↔ English), token budgets for document + history |
 | **Later** | ~~Telemetry~~ done 2026-11-16 (Cloudflare Web Analytics, polish round 3); premium tier (own big decision — needs a backend; its AI premise went with the AI suite on 2026-11-15); Jot's own autocomplete | — |
 
-## Stage 1: languages (owner's staged plan, 2026-11-21; built on branch `languages`, not pushed, waiting for the owner's vibe-test)
+## Round 5: feedback (owner, 2026-11-27 – 28; branch `round-5`; docs brought fully up to date 2026-11-28: PRD rewritten to the current app, ADR-004/009/010/011 status and amendments, the AI spec and the tickets marked historical / done, browser support)
+
+- **Un-render.** In tab mode, the eye on a rendered tab gives way to the document's own tab, reopened in place if it was closed. It used to close like any tab, handing focus to its right-hand neighbour. Split mode is unchanged.
+- **« or » wraps a selection** as «text», as the backtick does.
+- **Status bar:** the spell-check icon comes first, its typo count beside it, then direction and notes. Direction is now an icon (owner, 2026-11-28): a pilcrow pointing the way the cursor's line reads, quiet when automatic and ink when forced, with the details in its tooltip and menu.
+- **Your words:** the ignored-word list is editable in settings → editor, one word per line, pasted in bulk.
+- **`\center`** at the start of a line centres it (a paragraph or a heading) in the rendered view and the PDF. The "centre top-level headings" setting is removed (owner's call).
+- **PDF justify** switch: paragraphs and list items, any look, either direction, Latin text hyphenated.
+- **Comfy mode text size:** − / + beside "leave", 16.5–23 px, remembered. The column widens with the text.
+- **Docs refreshed:** the welcome guide, guide card, README and CLAUDE.md. Existing workspaces keep their own copy of the welcome document; deleting it and choosing "?" → open the welcome document brings the new one.
+- **Settings text** rewritten shorter, as approved by the owner from a before/after list (the spelling line keeps the "fix" sentence).
+- **Print: table columns no longer squeezed mid-word** (اطلاعا|ت in the owner's PDF). Cells use `overflow-wrap: break-word`, so columns are sized by whole words; only links and code in a cell may break anywhere, so a long URL still fits the page. Checked on the owner's table at A4 width in sans, serif and mono: before, اطلاعات, مرسوله ×2 and مقصد were split; after, nothing is. The same rule applies in the rendered view.
+- **PDF page numbers placement** (owner, 2026-11-28): off, or one of six margin spots: top or bottom, left, centre or right, on physical sides. Picked on a small page in the card.
+- **PDF line spacing:** compact / regular / relaxed, at 0.9× / 1× / 1.15× of line height and block gaps.
+- **PDF card:** choices never wrap, and the card is 16 px wider ("+ notes" had broken onto two lines).
+- **Minimum window width follows the layout:** 1000 px for the full shell, 760 with the sidebar hidden, 640 in comfy mode. The notice covers a still-mounted app, and ⌘B works from behind it (ADR-011 amendment).
+- **Print: uneven word gaps in Farsi (the owner's second report).**
+  - Cause: Vazirmatn covers Arabic script only, so the spaces in Farsi text came from the PDF's Latin font. The reporter's PDF was set in mono, where a Source Code Pro space is 0.60 em, against Vazirmatn's ~0.25. Tight joins inside words and wide gaps between them looked uneven.
+  - Fix: a space-only Vazirmatn face ("Vazirmatn Spaces", `index.css`), first in the PDF's right-to-left font stack. Farsi word gaps are now 0.29 em in every PDF font, and English text keeps its own spacing.
+  - The editor, mono by design, is unchanged.
+
+## Stage 1: languages (owner's staged plan, 2026-11-21; shipped in PR #11)
 
 The owner's rule for this stage: Jot must behave and feel exactly as it does now. The tag `snapshot-2026-11-21` is the state to go back to.
 
@@ -57,7 +78,7 @@ The owner's rule for this stage: Jot must behave and feel exactly as it does now
   - German doesn't treat ss and ß as a near slip.
   - With one Latin language per document, English words in a French document are marked.
 
-## Small fix: numbered lists written with Persian digits (friend's feedback, 2026-11-21; built 2026-11-21, branch `farsi-list-digits`)
+## Small fix: numbered lists written with Persian digits (friend's feedback, 2026-11-21; shipped in PR #10)
 
 `۱. … ۲. …` at the start of lines isn't a list. Markdown only treats ASCII digits (`1.`) as list numbers, so the rendered view, and the PDF, join the lines into one run-on paragraph. The friend read it as "something's wrong with new lines".
 
@@ -67,7 +88,7 @@ Fix: treat Persian (`۰–۹`) and Arabic-Indic (`٠–٩`) digits followed by `
 - **The document text is never changed.** Markdown export keeps it as written, so other markdown apps still won't see a list. That's expected.
 - **Tests:** unit-test the marker mapping. Then re-export `farsi-benchmark.md`.
 
-## Memory and responsiveness (investigation 2026-11-21; items 1–5 built 2026-11-21 as stage 2, branch `performance`, waiting for the owner's vibe-test; new baseline in `docs/performance.md`)
+## Memory and responsiveness (investigation 2026-11-21; items 1–5 shipped in PR #11; new baseline in `docs/performance.md`)
 
 Report: `docs/research/memory-2026-11.md` on branch `perf-investigation` (commit 66b1e02, off `main` at 57f60dd, not pushed). Read it with `git show perf-investigation:docs/research/memory-2026-11.md`. To get it onto main: cherry-pick 66b1e02 onto a docs branch and open a PR when the owner wants it. Never push `perf-investigation` itself.
 

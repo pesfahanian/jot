@@ -27,11 +27,15 @@ Everything is saved as you type. There's no save button, and Cmd/Ctrl + S does n
 
 Cmd/Ctrl + Shift + I tidies the whole document: bullets, emphasis and table columns. One undo reverses it.
 
+Select some text and type a backtick to wrap it in backticks; quotes and brackets wrap the same way.
+
+A line that starts with **\center** is centred in the rendered view and the PDF, a heading too: **\center # title**.
+
 The icon at the far right of the bar at the bottom shows or hides the minimap.
 
 ## seeing it rendered
 
-Press Cmd/Ctrl + Shift + V to open the rendered view in a tab beside this one (or in a split: settings → editor). It scrolls along with the editor.
+Press Cmd/Ctrl + Shift + V, or the eye at the top right, to open the rendered view in a tab beside this one (or in a split: settings → editor). It scrolls along with the editor. Press it again, from either tab, to go back to the document.
 
 Math is written in LaTeX, inline like $a^2 + b^2 = c^2$ or on its own:
 
@@ -64,17 +68,17 @@ def greet(name):
 
 ## comfy mode
 
-The armchair at the top right of a document (or Cmd/Ctrl + Shift + Enter) leaves just the writing: the document alone, centred in a narrower column and a little larger, with the sidebar, tabs and status bar gone. Esc, the same key, or **leave** at the top right (it shows when you move the mouse) brings everything back as it was.
+The armchair at the top right of a document (or Cmd/Ctrl + Shift + Enter) leaves just the writing: the document alone, centred in a narrower column and a little larger, with the sidebar, tabs and status bar gone. Move the mouse and **−** and **+** appear at the top right to make the text smaller or larger; the column grows with it, so lines stay the same length. Esc, the same key, or **leave** beside them brings everything back as it was.
 
 ## organising
 
 - The sidebar holds your documents. **+** makes a new one; beside it are search, and one button to sort and filter by colour tag. The last icon (or Cmd/Ctrl + B) hides the sidebar, or brings it back.
-- The gear at the bottom of the sidebar (Cmd/Ctrl + ,) opens settings: the theme, animations, keyboard shortcuts, import and your storage. Every shortcut can be changed there.
+- The gear at the bottom of the sidebar (Cmd/Ctrl + ,) opens settings: the theme, spelling and its languages, keyboard shortcuts, translation, import and your storage. Every shortcut can be changed there.
 - **+** asks for a name first: type one and press Enter, or just click into the empty page to start writing. Esc, or clicking elsewhere, makes nothing. An unnamed document names itself after its first line as you write; rename it and the name stays.
 - Right-click a document to tag it with a colour, rename, pin or delete it. Double-click it to rename.
 - Drag tabs to reorder them, or onto another pane. Drop one on a pane's left or right edge for a new column, or on its top or bottom edge to stack two panes, up to three columns of two. Documents drag in from the sidebar too.
 - Drag the gaps between panes to resize them. Double-click a gap to even it out.
-- Drop .md files anywhere to import them, or pick files or a whole folder in settings → storage and backup, where the whole workspace exports as one .zip too. The export icon at the top right of a document saves it as Markdown, plain text or PDF (with page, font and colour options). In a PDF, a line with only **\newpage** on it starts a new page; the rendered view shows it as a dashed line.
+- Drop .md files anywhere to import them, or pick files or a whole folder in settings → storage and backup, where the whole workspace exports as one .zip too. The export icon at the top right of a document saves it as Markdown, plain text or PDF (with page, font, colour, spacing, justify and page-number options). In a PDF, a line with only **\newpage** on it starts a new page; the rendered view shows it as a dashed line.
 - The **+** at the end of the tabs makes a new document, as in a browser. So does double-clicking the empty space beside the tabs, or below the documents in the sidebar.
 
 ## marking it up
@@ -84,11 +88,13 @@ Select some text and right-click it for Jot's own menu:
 - **highlight** it in highlighter yellow, green or orange, or **underline** it. These are marks on the page, like a highlighter on a printout, not part of your markdown.
 - **add note** pins a note of your own to the text. A dotted underline and a small square in the margin show where; click either to read or edit it. **notes** in the status bar lists them all.
 - Cmd/Ctrl + Z undoes a highlight, an underline, or adding or deleting a note, in order with your typing; Cmd/Ctrl + Shift + Z (or Y) brings it back.
-- **translate** shows the selection in English or Farsi, through Google Translate with your own key (settings → translation). No AI is involved, and replacing your text is a separate click.
+- **translate** shows the selection in another language, through Google Translate with your own key (settings → translation). Farsi goes into English and anything else into Farsi, unless you set other languages there; the popover can change both for one translation. No AI is involved, and replacing your text is a separate click.
 
 Highlights and notes show in the rendered view too. In a PDF they print if you ask (the PDF card's **annotations** row), with notes as footnotes. Markdown export can keep them as ==highlights== and footnotes.
 
-Turn on **spelling suggestions** in settings, and clear typos (teh, recieve, definately) are highlighted in red. Click one to take the best guess, or right-click it for the next guesses or to ignore that word; **fix** in the status bar takes every guess Jot is sure of. Nothing changes until you click. It works in English only and never marks a real word.
+Turn on **spelling suggestions** in settings, and clear typos (teh, recieve, definately) are highlighted in red. Click one to take the best guess, or right-click it for the next guesses or to ignore that word; **fix** in the status bar takes every guess Jot is sure of. Nothing changes until you click, and a real word is never marked. Ignored words gather in **your words** (settings → editor), where you can add your own in bulk.
+
+English is built in. Farsi, Arabic, French, Spanish, German and Dutch are packs you add in settings → languages; each downloads once. Once you have one, a small icon at the left of the bar at the bottom picks which language checks each alphabet in this document, or switches one off.
 
 ## comparing
 
@@ -96,13 +102,13 @@ To see what changed between two texts, right-click a document and choose **compa
 
 ## writing in farsi
 
-Farsi works as naturally as English. Each paragraph, list or table reads right-to-left or left-to-right by its own majority script, while code, links and formulas inside Farsi text keep reading left-to-right. When a document has Farsi in it, the **dir** cell in the bar at the bottom shows the direction, and can set the whole document right-to-left or left-to-right instead. For a diagram that flows right-to-left, write **flowchart RL**.
+Farsi works as naturally as English. Each paragraph, list or table reads right-to-left or left-to-right by its own majority script, while code, links and formulas inside Farsi text keep reading left-to-right. When a document has Farsi in it, a small ¶ icon in the bar at the bottom shows which way the current line reads, and can set the whole document right-to-left or left-to-right instead. Lists can be numbered in Persian digits (۱. ۲.), and « or » typed over a selection wraps it in «guillemets». For a diagram that flows right-to-left, write **flowchart RL**.
 
 ## where your writing lives
 
 Everything stays in this browser. There's no account and no server. jot.software counts visits with Cloudflare Web Analytics, which uses no cookies and sees nothing of your documents.
 
-That makes this browser the only copy. Each browser, profile and installed app keeps its own separate workspace, and clearing site data erases it. So now and then, export the whole workspace as a .zip: it's your backup, and dropping it on jot brings everything back, alongside whatever is already here. Safari deletes a site's data on its own after a week without use, so jot is better in Chrome, Firefox or Edge.
+That makes this browser the only copy. Each browser, profile and installed app keeps its own separate workspace, and clearing site data erases it. So now and then, export the whole workspace as a .zip: it's your backup, and dropping it on jot brings everything back, alongside whatever is already here. Language packs and settings aren't in it. Safari deletes a site's data on its own after a week without use, so jot is better in Chrome, Firefox or Edge.
 `
 
 // Once per app load: guards React's double-run of effects in development.

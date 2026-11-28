@@ -155,7 +155,8 @@ const GUIDE: { keys: string[]; does: string }[] = [
   { keys: [MOD, SHIFT, 'V'], does: 'rendered view' },
   { keys: [MOD, SHIFT, 'I'], does: 'format the document' },
   { keys: [MOD, 'F'], does: 'find and replace' },
-  { keys: [MOD, 'Z'], does: 'undo, including a whole format or apply' },
+  { keys: [MOD, SHIFT, '↩'], does: 'comfy mode' },
+  { keys: [MOD, 'Z'], does: 'undo, including a whole format' },
 ]
 function GuideButton() {
   const [open, setOpen] = useState(false)

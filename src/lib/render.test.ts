@@ -134,3 +134,20 @@ describe('\\newpage', () => {
     expect(blocks.map((b) => b.line)).toEqual([0, 2, 4])
   })
 })
+
+describe('\\center', () => {
+  it('centres one line: a paragraph or a heading', async () => {
+    expect(await renderHtml('\\center A title line')).toBe('<div class="jot-center"><p>A title line</p>\n</div>\n')
+    expect(await renderHtml('\\center # Big title')).toMatch(/^<div class="jot-center"><h1[^>]*>Big title<\/h1>/)
+  })
+  it('ends the paragraph above and leaves the next line alone', async () => {
+    const html = await renderHtml('before\n\\center middle\nafter')
+    expect(html).toContain('<p>before</p>')
+    expect(html).toContain('<div class="jot-center"><p>middle</p>')
+    expect(html).toContain('<p>after</p>')
+  })
+  it('is just text inside code, or with nothing after it', async () => {
+    expect(await renderHtml('```\n\\center x\n```')).toContain('\\center x')
+    expect(await renderHtml('\\center')).not.toContain('jot-center')
+  })
+})

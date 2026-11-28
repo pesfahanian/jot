@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { JotDocument } from '@/lib/db'
 import { exportPdf } from '@/lib/export'
-import { customSetsPage, PDF_DEFAULTS, SIZES, type PdfOptions } from '@/lib/pdfOptions'
+import { customSetsPage, NUMBER_PLACES, PDF_DEFAULTS, SIZES, SPACINGS, type PdfOptions } from '@/lib/pdfOptions'
 import { getSettings, updateSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
 import { useAnnotations } from '@/state/annotations'
@@ -13,7 +13,7 @@ import { useAnnotations } from '@/state/annotations'
 // print dialog. Esc or a click outside cancels; Enter continues.
 
 const choice =
-  'flex h-[22px] items-center justify-center rounded-md border px-2 font-mono text-[11.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45'
+  'flex h-[22px] flex-none items-center justify-center whitespace-nowrap rounded-md border px-2 font-mono text-[11.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45'
 // The chosen one takes the bubble's strong-neutral treatment.
 const chosen = 'border-ink-tertiary bg-hover-lift text-foreground'
 const unchosen = 'border-border bg-background text-secondary-foreground hover:text-foreground'
@@ -93,7 +93,7 @@ export function PdfOptionsCard({ doc, text, onDone }: { doc: JotDocument; text: 
           void go()
         }
       }}
-      className="flex w-[320px] flex-col text-[13px]"
+      className="flex w-[336px] flex-col text-[13px]"
     >
       <div className="flex items-baseline gap-2 px-4 pt-3.5 pb-2.5">
         <span className="flex-auto text-[14.5px] font-semibold tracking-[-0.01em]">pdf options</span>
@@ -142,8 +142,34 @@ export function PdfOptionsCard({ doc, text, onDone }: { doc: JotDocument; text: 
         <Row label="colours">
           <Choices value={opts.preset} options={['jot', 'monochrome', 'classic'] as const} onChange={(preset) => set({ preset })} />
         </Row>
+        <Row label="justify">
+          <Choices value={opts.justify ? 'on' : 'off'} options={['on', 'off'] as const} onChange={(v) => set({ justify: v === 'on' })} />
+        </Row>
+        <Row label="line spacing">
+          <Choices value={opts.spacing ?? 'regular'} options={SPACINGS} onChange={(spacing) => set({ spacing })} />
+        </Row>
         <Row label="page numbers">
-          <Choices value={opts.pageNumbers ? 'on' : 'off'} options={['on', 'off'] as const} onChange={(v) => set({ pageNumbers: v === 'on' })} />
+          <Choices value={opts.pageNumbers ? 'on' : 'off'} options={['off'] as const} onChange={() => set({ pageNumbers: false })} />
+          {/* Where on the page: the six margin spots, laid out as on paper. */}
+          <div role="radiogroup" aria-label="page number position" className="grid grid-cols-3 gap-x-[2px] gap-y-[10px] rounded-[3px] border-[1.5px] border-ink-tertiary px-[3px] py-[2px]">
+            {NUMBER_PLACES.map((at) => {
+              const on = opts.pageNumbers && (opts.pageNumberAt ?? 'bottom-center') === at
+              return (
+                <button
+                  key={at}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={at.replace('-', ' ')}
+                  title={at.replace('-', ' ')}
+                  onClick={() => set({ pageNumbers: true, pageNumberAt: at })}
+                  className="flex size-[9px] items-center justify-center rounded-[2px] hover:bg-hover-lift focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className={cn('block rounded-full', on ? 'size-[6px] bg-foreground' : 'size-[3px] bg-ink-tertiary')} />
+                </button>
+              )
+            })}
+          </div>
         </Row>
         {/* Highlights, underlines and notes (round 4, frame 9a). */}
         <Row label="annotations">

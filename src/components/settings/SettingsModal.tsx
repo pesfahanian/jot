@@ -47,40 +47,53 @@ function EditorPage() {
   const renderIn = useLiveQuery(() => getSettings().then((s) => s.renderIn ?? 'tab'), []) ?? 'tab'
   const autofix = useLiveQuery(() => getSettings().then((s) => s.autofix ?? false), []) ?? false
   const ignored = useLiveQuery(() => getSettings().then((s) => s.spellIgnore ?? []), []) ?? []
-  const centerHeadings = useLiveQuery(() => getSettings().then((s) => s.centerHeadings ?? true), []) ?? true
   const centerTables = useLiveQuery(() => getSettings().then((s) => s.centerTables ?? true), []) ?? true
   return (
     <Page>
       <SectionHead title="editor" />
-      <Row title="rendered view" detail={renderIn === 'tab' ? 'Opens as a new tab beside the document, in the same pane.' : 'Opens in a split beside the document.'}>
+      <Row title="rendered view" detail={renderIn === 'tab' ? 'Opens in a new tab.' : 'Opens beside the document.'}>
         <Segmented value={renderIn} options={['tab', 'split'] as const} onChange={(renderIn) => void updateSettings({ renderIn })} />
       </Row>
-      <Row title="centre top-level headings" detail="# headings sit centred in the rendered view and the PDF.">
-        <Switch label="centre top-level headings" on={centerHeadings} onChange={(on) => void updateSettings({ centerHeadings: on })} />
-      </Row>
-      <Row title="centre tables" detail="Tables narrower than the page sit centred in the rendered view and the PDF.">
+      <Row title="centre tables" detail="Narrow tables are centred in the rendered view and PDF.">
         <Switch label="centre tables" on={centerTables} onChange={(on) => void updateSettings({ centerTables: on })} />
       </Row>
       <Row
         title="spelling suggestions"
-        detail="Highlights clear English typos in red, never inside code or links. Click one for the best guess, right-click for the next guesses or to ignore a word; “fix” in the status bar takes the sure ones. Downloads a 200 KB dictionary the first time."
+        detail="Marks typos in red. Click one to fix it; right-click for other guesses. “fix” in the status bar takes the sure ones."
       >
         <Switch label="spelling suggestions" on={autofix} onChange={(on) => void updateSettings({ autofix: on })} />
       </Row>
-      {autofix && ignored.length > 0 && (
-        <div className="-mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-          ignored
-          {ignored.map((w) => (
-            <span key={w} className="flex items-center gap-1 rounded-sm border border-border px-1.5 py-px text-secondary-foreground">
-              {w}
-              <button type="button" aria-label={`stop ignoring ${w}`} title="stop ignoring" onClick={() => void updateSettings({ spellIgnore: ignored.filter((x) => x !== w) })} className="hover:text-foreground">
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+      {autofix && <IgnoredWords words={ignored} />}
     </Page>
+  )
+}
+
+// Words never marked (owner, 2026-11-27): "ignore" in a typo's menu adds
+// one; here the whole list can be read and edited, one word per line, and
+// pasted in bulk. Saved when the field loses focus. Case doesn't matter.
+function IgnoredWords({ words }: { words: string[] }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const save = () => {
+    if (draft === null) return
+    const list = [...new Set(draft.split(/[\s,]+/).map((w) => w.trim().toLowerCase()).filter(Boolean))].sort()
+    setDraft(null)
+    void updateSettings({ spellIgnore: list })
+  }
+  return (
+    <div className="-mt-1 flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium">your words</span>
+      <span className="text-[12px] text-ink-tertiary">Never marked as typos. One per line.</span>
+      <textarea
+        value={draft ?? words.join('\n')}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        rows={5}
+        spellCheck={false}
+        aria-label="words never marked as typos"
+        placeholder="one word per line"
+        className="resize-y rounded-md border border-border bg-inset px-[9px] py-1.5 font-mono text-[12px] leading-[1.6] outline-none placeholder:text-ink-dim focus:border-primary"
+      />
+    </div>
   )
 }
 
@@ -90,10 +103,10 @@ function AppearancePage() {
   return (
     <Page>
       <SectionHead title="appearance" />
-      <Row title="theme" detail={preference === 'system' ? `Follows your system, light or dark — now ${resolved}.` : 'Light and dark share every shape; only colour changes.'}>
+      <Row title="theme" detail={preference === 'system' ? `Follows your system (now ${resolved}).` : undefined}>
         <Segmented value={preference} options={['light', 'dark', 'system'] as const} onChange={(theme) => void updateSettings({ theme })} />
       </Row>
-      <Row title="animations" detail={motion.systemReduced ? 'Your system asks for reduced motion.' : 'Menus, the palette and panes move briefly as they open.'}>
+      <Row title="animations" detail={motion.systemReduced ? 'Off: your system asks for reduced motion.' : 'Brief motion as menus and panes open.'}>
         <Switch label="animations" on={motion.on} disabled={motion.systemReduced} onChange={(on) => void updateSettings({ animations: on })} />
       </Row>
     </Page>
@@ -132,7 +145,7 @@ function StoragePage() {
   return (
     <Page>
       <SectionHead title="storage and backup">
-        Each browser keeps its own separate workspace. Documents written in this browser are not visible in another one, or in a private window.
+        Only this browser sees this workspace. Other browsers and private windows don't.
       </SectionHead>
       <Grid label={112}>
         <Label>this browser</Label>
@@ -140,7 +153,7 @@ function StoragePage() {
           <span className="size-1.5 rounded-full bg-secondary-foreground" />
           {state.persisted === null ? 'unknown' : state.persisted ? 'persistent' : 'best effort'}
           <span className="text-muted-foreground">
-            {state.persisted ? "· the browser won't clear it to free space" : state.persisted === false ? '· the browser may clear it when space runs low' : ''}
+            {state.persisted ? '· safe from automatic cleanup' : state.persisted === false ? '· may be cleared if space runs low' : ''}
           </span>
         </span>
         <Label>used</Label>
@@ -155,12 +168,12 @@ function StoragePage() {
       </Grid>
       <Rule />
       <div className="flex flex-col gap-2.5">
-        <Row title="export the workspace" detail="Every document as markdown, in one .zip.">
+        <Row title="export the workspace" detail="All documents as Markdown in one .zip.">
           <button type="button" className={quietButton} onClick={() => void exportWorkspace()}>
             export .zip
           </button>
         </Row>
-        <Row title="import" detail="Markdown or text files, a folder, or a jot .zip. Imports add documents; nothing is replaced.">
+        <Row title="import" detail="Files, a folder, or a jot .zip. Adds, never replaces.">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className={quietButton}>

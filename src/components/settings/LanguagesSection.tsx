@@ -25,14 +25,15 @@ export function LanguagesSection() {
   return (
     <>
       <SectionHead title="languages">
-        Spelling suggestions in more languages. English is built in; each other language is a pack, downloaded once from jot.software and kept in this browser until you remove it. Packs aren't part of the workspace backup.
+        Spell-check more languages. English is built in; packs download once and stay in this browser. Not in backups.
       </SectionHead>
       {!on && (
         <span className="text-[12px] text-ink-tertiary">
-          Spelling suggestions are off.{' '}
+          Spelling suggestions are off. Turn them on in{' '}
           <button type="button" className="text-secondary-foreground underline underline-offset-[3px] hover:text-foreground" onClick={() => openSettings('editor')}>
-            settings → editor
+            editor
           </button>
+          .
         </span>
       )}
       <div className="flex flex-col gap-1.5">
@@ -62,12 +63,12 @@ export function LanguagesSection() {
         <div className="flex items-center gap-3">
           <span className="flex flex-auto flex-col gap-0.5">
             <span className="text-[13px] font-medium">latin-script words</span>
-            <span className="text-[12px] text-pretty text-ink-tertiary">The language English-alphabet words are checked in. A document can choose its own in the status bar.</span>
+            <span className="text-[12px] text-pretty text-ink-tertiary">Checks English-alphabet words. A document can pick its own from the status bar.</span>
           </span>
           <Segmented value={latinChoices.includes(latin) ? latin : 'en'} options={latinChoices} onChange={(code) => void updateSettings({ spellLatin: code })} />
         </div>
       )}
-      {installed.has('fa') && installed.has('ar') && <span className="text-[12px] text-ink-tertiary">Farsi and Arabic share a script: Farsi checks it, unless a document chooses Arabic in the status bar.</span>}
+      {installed.has('fa') && installed.has('ar') && <span className="text-[12px] text-ink-tertiary">Farsi checks Farsi/Arabic script unless a document picks Arabic.</span>}
     </>
   )
 }
