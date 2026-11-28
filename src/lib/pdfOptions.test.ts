@@ -47,4 +47,8 @@ describe('pdf options → print CSS', () => {
     expect(css).toContain('th, td { padding: 3px 6px; text-align: start; overflow-wrap: break-word; }')
     expect(css).toContain(':is(th, td) :is(a, code) { overflow-wrap: anywhere; }')
   })
+  it('gives Farsi word gaps Vazirmatn\'s space, whatever the font', () => {
+    for (const font of ['sans', 'serif', 'mono'] as const) expect(pdfCss({ ...PDF_DEFAULTS, font })).toMatch(/\[dir="rtl"\] \{ line-height: 1\.8; font-family: "Vazirmatn Spaces", /)
+  })
 })
+

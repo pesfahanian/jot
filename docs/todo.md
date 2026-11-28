@@ -37,7 +37,10 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 - **Docs refreshed:** the welcome guide, guide card, README and CLAUDE.md. Existing workspaces keep their own copy of the welcome document; deleting it and choosing "?" → open the welcome document brings the new one.
 - **Settings text** rewritten shorter, as approved by the owner from a before/after list (the spelling line keeps the "fix" sentence).
 - **Print: table columns no longer squeezed mid-word** (اطلاعا|ت in the owner's PDF). Cells use `overflow-wrap: break-word`, so columns are sized by whole words; only links and code in a cell may break anywhere, so a long URL still fits the page. Checked on the owner's table at A4 width in sans, serif and mono: before, اطلاعات, مرسوله ×2 and مقصد were split; after, nothing is. The same rule applies in the rendered view.
-- **Waiting:** the owner's second print issue (awaiting the reporter's clarification).
+- **Print: uneven word gaps in Farsi (the owner's second report).**
+  - Cause: Vazirmatn covers Arabic script only, so the spaces in Farsi text came from the PDF's Latin font. The reporter's PDF was set in mono, where a Source Code Pro space is 0.60 em, against Vazirmatn's ~0.25. Tight joins inside words and wide gaps between them looked uneven.
+  - Fix: a space-only Vazirmatn face ("Vazirmatn Spaces", `index.css`), first in the PDF's right-to-left font stack. Farsi word gaps are now 0.29 em in every PDF font, and English text keeps its own spacing.
+  - The editor, mono by design, is unchanged.
 
 ## Stage 1: languages (owner's staged plan, 2026-11-21; shipped in PR #11)
 

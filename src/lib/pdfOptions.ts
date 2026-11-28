@@ -194,7 +194,9 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   .jot-math-block { margin: 0 0 0.9em; }
   /* Farsi and mixed documents, as in the rendered view. */
   :not(pre) > code, .katex, a[dir="ltr"] { direction: ltr; unicode-bidi: isolate; }
-  [dir="rtl"] { line-height: 1.8; }
+  /* Farsi word gaps are Vazirmatn's whatever the font (index.css "Vazirmatn
+     Spaces"); Latin words inside keep the chosen font, code its own. */
+  [dir="rtl"] { line-height: 1.8; font-family: "Vazirmatn Spaces", ${font.stack}; }
   :is(h1, h2, h3, h4, h5, h6)[dir="rtl"] { letter-spacing: 0; line-height: 1.5; }
   em .jot-fa { font-style: normal; font-weight: 600; }
   strong .jot-fa { font-style: normal; font-weight: 800; }
