@@ -4,6 +4,8 @@ Organized by phase, each phase producing something checkable before the next sta
 
 Format per ticket: scope, acceptance criteria, reference.
 
+> **Status (2026-11-28):** Phases 0–6 here are done and shipped. Every phase and round since, from Phase 7 to the current one, is planned in `docs/todo.md`. Phase 5 (AI Style Review) was removed on 2026-11-15; its code is parked on `parked/ai`.
+
 ---
 
 ## Phase 0 — Scaffolding

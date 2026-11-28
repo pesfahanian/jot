@@ -25,7 +25,7 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 | **17: AI mode** ✓ (built 2026-10-20, branch `phase-17`; prompts tested against a stubbed provider only — live tuning with a real key still open) | The mode and its transition; chat with local per-document history (deleted with the document, kept through undo; in the zip — lean yes); AI notes queued and sent Claude Design style, personal notes by switch; a proposals prompt (edits anchored like review flags) and one results screen for every run, the style review folded in, with the review / diff switch (as decided / all accepted); full translation to a new side-by-side document | 14b, 16 (notes); prompt work: proposals and translation (Farsi ↔ English), token budgets for document + history |
 | **Later** | ~~Telemetry~~ done 2026-11-16 (Cloudflare Web Analytics, polish round 3); premium tier (own big decision — needs a backend; its AI premise went with the AI suite on 2026-11-15); Jot's own autocomplete | — |
 
-## Round 5: feedback (owner, 2026-11-27; branch `round-5`)
+## Round 5: feedback (owner, 2026-11-27 – 28; branch `round-5`; docs brought fully up to date 2026-11-28: PRD rewritten to the current app, ADR-004/009/010/011 status and amendments, the AI spec and the tickets marked historical / done, browser support)
 
 - **Un-render.** In tab mode, the eye on a rendered tab gives way to the document's own tab, reopened in place if it was closed. It used to close like any tab, handing focus to its right-hand neighbour. Split mode is unchanged.
 - **« or » wraps a selection** as «text», as the backtick does.
@@ -39,6 +39,7 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 - **Print: table columns no longer squeezed mid-word** (اطلاعا|ت in the owner's PDF). Cells use `overflow-wrap: break-word`, so columns are sized by whole words; only links and code in a cell may break anywhere, so a long URL still fits the page. Checked on the owner's table at A4 width in sans, serif and mono: before, اطلاعات, مرسوله ×2 and مقصد were split; after, nothing is. The same rule applies in the rendered view.
 - **PDF page numbers placement** (owner, 2026-11-28): off, or one of six margin spots: top or bottom, left, centre or right, on physical sides. Picked on a small page in the card.
 - **PDF line spacing:** compact / regular / relaxed, at 0.9× / 1× / 1.15× of line height and block gaps.
+- **PDF card:** choices never wrap, and the card is 16 px wider ("+ notes" had broken onto two lines).
 - **Minimum window width follows the layout:** 1000 px for the full shell, 760 with the sidebar hidden, 640 in comfy mode. The notice covers a still-mounted app, and ⌘B works from behind it (ADR-011 amendment).
 - **Print: uneven word gaps in Farsi (the owner's second report).**
   - Cause: Vazirmatn covers Arabic script only, so the spaces in Farsi text came from the PDF's Latin font. The reporter's PDF was set in mono, where a Source Code Pro space is 0.60 em, against Vazirmatn's ~0.25. Tight joins inside words and wide gaps between them looked uneven.

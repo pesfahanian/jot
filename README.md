@@ -15,7 +15,7 @@ Open it and write. There's no account and no server. Your documents stay on your
 
 ## What it does
 
-- Renders LaTeX math and Mermaid diagrams in the preview and in exported PDFs, with page, font and colour options for the PDF
+- Renders LaTeX math and Mermaid diagrams in the preview and in exported PDFs, with page, font, colour, spacing, justify and page-number options for the PDF
 - Writes Farsi and mixed Farsi/English properly: right-to-left by paragraph, in the editor, preview and PDF
 - Compares two documents, or pasted text, side by side
 - Highlights, underlines and notes of your own, kept beside the text; they show in the preview, and print or export if you ask
