@@ -13,7 +13,7 @@ import { useAnnotations } from '@/state/annotations'
 // print dialog. Esc or a click outside cancels; Enter continues.
 
 const choice =
-  'flex h-[22px] items-center justify-center rounded-md border px-2 font-mono text-[11.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45'
+  'flex h-[22px] flex-none items-center justify-center whitespace-nowrap rounded-md border px-2 font-mono text-[11.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45'
 // The chosen one takes the bubble's strong-neutral treatment.
 const chosen = 'border-ink-tertiary bg-hover-lift text-foreground'
 const unchosen = 'border-border bg-background text-secondary-foreground hover:text-foreground'
@@ -93,7 +93,7 @@ export function PdfOptionsCard({ doc, text, onDone }: { doc: JotDocument; text: 
           void go()
         }
       }}
-      className="flex w-[320px] flex-col text-[13px]"
+      className="flex w-[336px] flex-col text-[13px]"
     >
       <div className="flex items-baseline gap-2 px-4 pt-3.5 pb-2.5">
         <span className="flex-auto text-[14.5px] font-semibold tracking-[-0.01em]">pdf options</span>
