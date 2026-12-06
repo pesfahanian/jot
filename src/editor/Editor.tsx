@@ -22,7 +22,7 @@ import { columnsOf } from '@/state/layout'
 import { markdownWithCode } from './codeLanguages'
 import { minimapCompartment, minimapFor } from './minimap'
 import { spellingCompartment, spellingFor } from './spelling'
-import { cutEmptyLastLine, wrapSelection, editorKeymap } from './keymap'
+import { cutEmptyLastLine, declineFileDrops, wrapSelection, editorKeymap } from './keymap'
 import { getSession } from './sessions'
 import { codeBlockGround, jotEditorTheme } from './theme'
 import { dirCompartment, directionExtension, dirSettingFor } from './direction'
@@ -124,6 +124,7 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
           keymap.of(editorKeymap),
           cutEmptyLastLine,
           wrapSelection,
+          declineFileDrops,
           jotEditorTheme,
           minimapCompartment.of(minimapFor(minimapRef.current)),
           spellingCompartment.of(spellingFor(spellingRef.current, documentId)),

@@ -78,6 +78,15 @@ export const editorKeymap: readonly KeyBinding[] = [...listContinuation, ...with
 // CodeMirror's own line-wise cut takes the line and the break after it, so
 // on an empty last line (no break after) it removed nothing. There, the
 // break before goes instead.
+// Files dropped on an editor are imported as new documents (Shell's window
+// handler), never pasted in: CodeMirror reads dropped files as text and
+// inserts them, which put a whole dropped file into the open document as
+// well (owner, 2026-12-06). Claimed here so CodeMirror leaves them alone;
+// the drop still bubbles up to the import. Dragging text is untouched.
+export const declineFileDrops = EditorView.domEventHandlers({
+  drop: (event) => !!event.dataTransfer?.types.includes('Files'),
+})
+
 export const cutEmptyLastLine = EditorView.domEventHandlers({
   cut(event, view) {
     const { state } = view
