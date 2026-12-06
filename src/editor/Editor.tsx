@@ -22,6 +22,7 @@ import { columnsOf } from '@/state/layout'
 import { markdownWithCode } from './codeLanguages'
 import { minimapCompartment, minimapFor } from './minimap'
 import { spellingCompartment, spellingFor } from './spelling'
+import { pageBreaksExtension } from './pageBreaks'
 import { cutEmptyLastLine, declineFileDrops, wrapSelection, editorKeymap } from './keymap'
 import { getSession } from './sessions'
 import { codeBlockGround, jotEditorTheme } from './theme'
@@ -128,6 +129,7 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
           jotEditorTheme,
           minimapCompartment.of(minimapFor(minimapRef.current)),
           spellingCompartment.of(spellingFor(spellingRef.current, documentId)),
+          pageBreaksExtension(documentId),
           directionExtension(dirRef.current),
           themeMode.of(themeModeFor(isDark())),
           EditorView.updateListener.of((u) => {

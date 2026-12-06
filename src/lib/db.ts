@@ -53,6 +53,9 @@ export interface Settings {
   centerTables?: boolean
   // Comfy mode's text size in px (owner, 2026-11-27); 16.5 unless changed.
   comfySize?: number
+  // Where the PDF's pages start, shown in the editor and rendered view
+  // (owner, 2026-12-06); off unless turned on.
+  pageBreaks?: boolean
   // Spelling suggestions (Phase 16; was auto-fix, hence the name); off
   // unless turned on. spellIgnore: words never marked, lowercase.
   autofix?: boolean

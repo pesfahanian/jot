@@ -1,6 +1,8 @@
 import type { EditorView } from '@codemirror/view'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
+import { pageLabels } from '@/lib/pageBreaks'
+import { usePageBreaks } from '@/state/pageBreaks'
 import { followContent, openContent, viewsOf } from '@/editor/sessions'
 import type { JotDocument } from '@/lib/db'
 import { getSettings } from '@/lib/settings'
@@ -127,13 +129,17 @@ export function RenderView({ doc }: { doc: JotDocument }) {
     return () => el.removeEventListener('error', failed, true)
   }, [])
   const settings = useLiveQuery(() => getSettings(), [])
+  // Where printed pages start (state/pageBreaks.ts, worked out by the
+  // document's editor): a rule over that block, "page N" at its end.
+  const breaks = usePageBreaks((s) => s.byDoc[doc.id])
+  const pageAt = pageLabels(breaks ?? [])
 
   return (
     // Full pane width, as VSCode's preview (owner) — no measure cap.
     <div ref={scroller} className="relative min-h-0 flex-auto overflow-y-auto px-7 py-6">
       <div className={cn('jot-rendered', (settings?.centerTables ?? true) && 'jot-center-tables')}>
         {blocks?.map((b) => (
-          <div key={`${b.line}:${b.html.length}`} data-line={b.line} dangerouslySetInnerHTML={{ __html: b.html }} />
+          <div key={`${b.line}:${b.html.length}`} data-line={b.line} data-page-start={pageAt.get(b.line)} dangerouslySetInnerHTML={{ __html: b.html }} />
         ))}
         {blocks?.length === 0 && <p className="text-muted-foreground">Nothing to render yet.</p>}
       </div>

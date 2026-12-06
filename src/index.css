@@ -402,6 +402,13 @@
     .jot-rendered .katex { font-size: 1.08em; }
     .jot-rendered blockquote { border-inline-start: 2px solid var(--border-strong); padding-inline-start: 12px; color: var(--secondary-foreground); }
     .jot-rendered hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
+    /* Where a printed page starts (state/pageBreaks.ts): a thin rule over
+       the block, "page N" at its end. */
+    .jot-rendered [data-page-start] { position: relative; border-top: 1px solid var(--border-strong); padding-top: 0.6em; }
+    .jot-rendered [data-page-start]::after {
+        content: attr(data-page-start); position: absolute; inset-inline-end: 0; top: 0; translate: 0 -50%; padding: 0 6px;
+        background: var(--document); color: var(--ink-tertiary); font-family: var(--font-mono); font-size: 11px; line-height: 1;
+    }
     /* \center: one line centred, a paragraph or a heading. */
     .jot-rendered .jot-center.jot-center > * { text-align: center; }
     /* \newpage: where the PDF starts a new page — a dashed line, named. */

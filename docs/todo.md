@@ -25,6 +25,22 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 | **17: AI mode** ✓ (built 2026-10-20, branch `phase-17`; prompts tested against a stubbed provider only — live tuning with a real key still open) | The mode and its transition; chat with local per-document history (deleted with the document, kept through undo; in the zip — lean yes); AI notes queued and sent Claude Design style, personal notes by switch; a proposals prompt (edits anchored like review flags) and one results screen for every run, the style review folded in, with the review / diff switch (as decided / all accepted); full translation to a new side-by-side document | 14b, 16 (notes); prompt work: proposals and translation (Farsi ↔ English), token budgets for document + history |
 | **Later** | ~~Telemetry~~ done 2026-11-16 (Cloudflare Web Analytics, polish round 3); premium tier (own big decision — needs a backend; its AI premise went with the AI suite on 2026-11-15); Jot's own autocomplete | — |
 
+## Round 6: bugs and features (owner, 2026-12-06; branch `round-6`)
+
+- **Fix: dragging a file in also pasted it into the open document.** CodeMirror reads files dropped on an editor and inserts them. Document and comparison editors now decline file drops, leaving them to the import.
+- **Notes live as long as their text.** All of a note's text deleted (deleted, typed over or cut) removes the note in the same step; part of it deleted shrinks it. Undo brings the text and note back together, and the same now holds for highlights and underlines, which an undone deletion used to lose. Notes already orphaned by the old rule are left alone.
+- **Double-click a tab to close it**, any tab.
+- **Images from the web:**
+  - https and `data:` images show and print; export waits up to 15 s for each one.
+  - Local paths, http, and images that fail to load show as a dashed alt-text placeholder.
+  - Fetched with no referrer, and never stored in Jot.
+- **Page breaks:**
+  - Off unless turned on, from the PDF card or the palette.
+  - Laid out exactly as the PDF will be (shared `layOutPages`), recomputed once typing pauses, and live with the card's unsaved choices.
+  - Shown as a hairline with "page N" in the editor (no text moves) and in the rendered view.
+  - Measured in a visible Brave: about 0.2 s for the 11-page benchmark, 4 s on the very first run while Mermaid, KaTeX and Paged.js load.
+  - It can't see margins or scale changed in the browser's print dialog.
+
 ## Round 5: feedback (owner, 2026-11-27 – 28; branch `round-5`; docs brought fully up to date 2026-11-28: PRD rewritten to the current app, ADR-004/009/010/011 status and amendments, the AI spec and the tickets marked historical / done, browser support)
 
 - **Un-render.** In tab mode, the eye on a rendered tab gives way to the document's own tab, reopened in place if it was closed. It used to close like any tab, handing focus to its right-hand neighbour. Split mode is unchanged.

@@ -172,6 +172,23 @@ const baseTheme = EditorView.theme({
   // reason.
   '.cm-jot-inline-code-rect': { backgroundColor: 'var(--code-inline)', borderRadius: '3px' },
   '.cm-jot-pagebreak': { color: 'var(--ink-tertiary)' },
+  // Where a printed page starts (editor/pageBreaks.ts): a hairline over the
+  // line, "page N" sitting on it at the line's end. No height of its own.
+  '.cm-line.cm-jot-pagestart': { position: 'relative', boxShadow: 'inset 0 1px 0 var(--border-strong)' },
+  '.cm-line.cm-jot-pagestart::after': {
+    content: 'attr(data-page)',
+    position: 'absolute',
+    insetInlineEnd: '0',
+    top: '0',
+    translate: '0 -50%',
+    padding: '0 6px',
+    background: 'var(--document)',
+    color: 'var(--ink-tertiary)',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '10.5px',
+    lineHeight: '1',
+    pointerEvents: 'none',
+  },
   '.cm-jot-task-done': { color: 'var(--muted-foreground)', textDecoration: 'line-through' },
 
   // Search panel (Cmd+F). Undrawn in the design docs — kept to existing
