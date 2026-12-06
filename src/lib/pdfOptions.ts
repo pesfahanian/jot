@@ -199,7 +199,10 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   .jot-center.jot-center > * { text-align: center; }
   /* \\newpage: the next block starts a new page; nothing printed. */
   .jot-pagebreak { break-after: page; height: 0; margin: 0; }
-  img { max-width: 100%; }
+  /* Web images, no taller than most of a page; one that couldn't load
+     prints as its alt text in a dashed box. */
+  img { max-width: 100%; max-height: 200mm; object-fit: contain; }
+  .jot-img-missing { display: inline-block; border: 0.25mm dashed #A4A4A4; border-radius: 1mm; padding: 0 4px; font-size: 0.85em; color: #6B7075; }
   pre, blockquote, figure, img, .jot-math-block, .jot-keep { break-inside: avoid; }
   .jot-diagram { margin: 0 0 ${lh(0.9)}em; }
   .jot-diagram-body { padding: 14px; text-align: center; }

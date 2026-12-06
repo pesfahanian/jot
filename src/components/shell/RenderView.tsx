@@ -5,7 +5,7 @@ import { followContent, openContent, viewsOf } from '@/editor/sessions'
 import type { JotDocument } from '@/lib/db'
 import { getSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
-import { renderBlocks, type RenderedBlock } from '@/lib/render'
+import { renderBlocks, type RenderedBlock, imagePlaceholder } from '@/lib/render'
 import { useWorkspace } from '@/state/workspace'
 import { useAnnotations } from '@/state/annotations'
 
@@ -113,6 +113,19 @@ export function RenderView({ doc }: { doc: JotDocument }) {
   useEffect(() => {
     if (scroller.current) addCopyButtons(scroller.current)
   }, [blocks])
+  // A web image that can't load (offline, gone, blocked) gives way to the
+  // placeholder with its alt text (lib/render.ts). Load errors don't bubble,
+  // so this listens while they travel down.
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const failed = (e: Event) => {
+      const img = e.target
+      if (img instanceof HTMLImageElement) img.outerHTML = imagePlaceholder(img.alt, img.src, "couldn't load it")
+    }
+    el.addEventListener('error', failed, true)
+    return () => el.removeEventListener('error', failed, true)
+  }, [])
   const settings = useLiveQuery(() => getSettings(), [])
 
   return (

@@ -1,6 +1,6 @@
 import { directionOf, type DirSetting } from './direction'
 import { PDF_DEFAULTS, pdfCss, type PdfOptions } from './pdfOptions'
-import { renderHtml } from './render'
+import { renderHtml, imagePlaceholder } from './render'
 import type { Annotation } from './db'
 import { getSettings } from './settings'
 
@@ -150,8 +150,30 @@ export async function exportPdf(title: string, content: string, options: PdfOpti
     restoreTitle()
     removeFrame()
   })
-  // Fonts first (Paged.js measures text), then paginate, then print.
+  // Fonts and images first (Paged.js measures both), then paginate, then
+  // print. Each web image is fetched now and goes into the PDF; one that
+  // can't load in 15 seconds, or at all, prints as its placeholder.
   await (doc.fonts?.ready ?? Promise.resolve())
+  await Promise.all(
+    [...doc.images].map((img) =>
+      img.complete && img.naturalWidth > 0
+        ? Promise.resolve()
+        : new Promise<void>((done) => {
+            const fail = () => {
+              if (img.isConnected) img.outerHTML = imagePlaceholder(img.alt, img.src, "couldn't load it")
+              done()
+            }
+            const timer = setTimeout(fail, 15_000)
+            img.addEventListener('load', () => (clearTimeout(timer), done()), { once: true })
+            img.addEventListener('error', () => (clearTimeout(timer), fail()), { once: true })
+            if (img.complete) {
+              clearTimeout(timer)
+              if (img.naturalWidth > 0) done()
+              else fail()
+            }
+          }),
+    ),
+  )
   win.PagedConfig = {
     auto: true,
     before: () => registerTableHeaders(win),

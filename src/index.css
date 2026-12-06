@@ -411,6 +411,8 @@
         background: var(--document); color: var(--ink-tertiary); font-family: var(--font-mono); font-size: 11px; line-height: 1; white-space: nowrap;
     }
     .jot-rendered img { max-width: 100%; border-radius: 4px; }
+    /* An image Jot won't or can't show: its alt text in a dashed box. */
+    .jot-rendered .jot-img-missing { display: inline-block; border: 1px dashed var(--border-strong); border-radius: 4px; padding: 0 6px; font-size: 0.85em; color: var(--muted-foreground); }
     .jot-rendered table { border-collapse: collapse; display: block; width: fit-content; overflow-x: auto; max-width: 100%; font-size: 13.5px; }
     .jot-rendered th, .jot-rendered td { border: 1px solid var(--border); padding: 5px 10px; text-align: start; }
     .jot-rendered th { font-weight: 600; background: var(--inset); }
