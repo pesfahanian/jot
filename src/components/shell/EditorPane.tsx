@@ -249,6 +249,12 @@ function Tab({ tabId, doc, active, focused, paneId }: { tabId: string; doc: JotD
         data-tab-id={tabId}
         onClick={() => activateTab(paneId, tabId)}
         onAuxClick={(e) => e.button === 1 && closeTab(paneId, tabId)}
+        // Double-click closes it too (owner, 2026-12-06), any tab, rendered
+        // ones included. The document stays in the sidebar.
+        onDoubleClick={(e) => {
+          e.stopPropagation()
+          closeTab(paneId, tabId)
+        }}
         onKeyDown={(e) => e.key === 'Enter' && activateTab(paneId, tabId)}
         className={cn(
           'group flex max-w-[220px] flex-none cursor-default items-center gap-2.5 border-r border-border px-3.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
