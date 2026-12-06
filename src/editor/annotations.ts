@@ -6,6 +6,8 @@ import type { Annotation } from '@/lib/db'
 import { useAnnotations } from '@/state/annotations'
 import { viewsOf } from './sessions'
 import { useOverlays, type Anchor } from '@/state/overlays'
+import { marksChanged } from './marksEffect'
+import { mapAnnotations } from '@/lib/annotations'
 
 // Highlights, underlines and notes in the editor (round 4, frames 6–7).
 // Highlights are washes behind full-strength ink, three colours, never the
@@ -28,8 +30,21 @@ export function activeEditor() {
 // they happened. The step carries the document's list before and after;
 // undoing it puts back the "before". Steps are undone in order, so the
 // text is as it was when the list was taken. A note's wording isn't a step.
-const marksChanged = StateEffect.define<{ before: Annotation[]; after: Annotation[] }>()
 const undoableMarks = invertedEffects.of((tr) => tr.effects.filter((e) => e.is(marksChanged)).map((e) => marksChanged.of({ before: e.value.after, after: e.value.before })))
+
+// An edit that deletes marked text takes its marks with it (lib/annotations
+// mapAnnotations). Undoing that edit puts them back with the text: the
+// edit's undo step carries the list as it was. Only for edits that touch a
+// mark, so plain typing costs nothing.
+const marksLostWithText = (documentId: string) =>
+  invertedEffects.of((tr) => {
+    if (!tr.docChanged) return []
+    const list = useAnnotations.getState().byDoc[documentId]
+    if (!list?.length || !list.some((a) => tr.changes.touchesRange(a.from, a.to))) return []
+    const after = mapAnnotations(list, tr.changes, tr.newDoc.toString())
+    if (after.length === list.length) return []
+    return [marksChanged.of({ before: after, after: list })]
+  })
 const marksFromHistory = (documentId: string) =>
   EditorView.updateListener.of((u) => {
     for (const tr of u.transactions) {
@@ -190,6 +205,7 @@ export function annotationsExtension(documentId: string): Extension {
   return [
     plugin,
     undoableMarks,
+    marksLostWithText(documentId),
     marksFromHistory(documentId),
     gutter({
       class: 'cm-jot-notes',
