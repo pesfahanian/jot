@@ -40,6 +40,9 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
   - Shown as a hairline with "page N" in the editor (no text moves) and in the rendered view.
   - Measured in a visible Brave: about 0.2 s for the 11-page benchmark, 4 s on the very first run while Mermaid, KaTeX and Paged.js load.
   - It can't see margins or scale changed in the browser's print dialog.
+  - After testing (owner, 2026-12-07): the lines clear the moment the text changes and come back, recomputed, once typing pauses. The rendered view keeps them alive too, so they show while its editor tab isn't on screen, and they're kept a few seconds after the last view closes, so switching tabs doesn't blank them.
+- **Keeping your place:** the editor and the rendered view each remember the line at their top, and the other opens there. Closing a rendered tab half-way down leaves the document half-way down, and the other way round.
+- **`\center` centres images:** images in the rendered view are inline, as in the PDF (Tailwind's base had made them blocks), so a `\center` line centres one and two on a line sit side by side.
 
 ## Round 5: feedback (owner, 2026-11-27 – 28; branch `round-5`; docs brought fully up to date 2026-11-28: PRD rewritten to the current app, ADR-004/009/010/011 status and amendments, the AI spec and the tickets marked historical / done, browser support)
 

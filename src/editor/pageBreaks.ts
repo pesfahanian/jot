@@ -6,7 +6,8 @@ import { pageBreaksStale, usePageBreaks, watchPageBreaks } from '@/state/pageBre
 // Where each printed page starts, in the editor (state/pageBreaks.ts): a
 // thin rule over the line, with "page N" at its end — a line decoration, so
 // no text moves. "within": the page starts part way through that block.
-// Between a change and the next layout, the rules ride along with the edit.
+// An edit clears them at once; they return, worked out again, once typing
+// pauses (state/pageBreaks.ts).
 
 const refresh = StateEffect.define<null>()
 
@@ -44,7 +45,7 @@ export function pageBreaksExtension(documentId: string): Extension {
           return
         }
         if (u.docChanged) {
-          this.decorations = this.decorations.map(u.changes)
+          this.decorations = Decoration.none
           pageBreaksStale(documentId)
         }
       }

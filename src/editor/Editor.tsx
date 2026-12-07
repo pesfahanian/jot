@@ -23,6 +23,7 @@ import { markdownWithCode } from './codeLanguages'
 import { minimapCompartment, minimapFor } from './minimap'
 import { spellingCompartment, spellingFor } from './spelling'
 import { pageBreaksExtension } from './pageBreaks'
+import { placeFor, rememberPlace, topLine } from './viewPlace'
 import { cutEmptyLastLine, declineFileDrops, wrapSelection, editorKeymap } from './keymap'
 import { getSession } from './sessions'
 import { codeBlockGround, jotEditorTheme } from './theme'
@@ -158,7 +159,19 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
     })
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
+    // Where you were (editor/viewPlace.ts): opening, the editor starts at the
+    // line the rendered view was last at — closing a rendered tab half-way
+    // down leaves the document half-way down; scrolling, it records its own.
+    const from = placeFor(documentId, 'editor')
+    if (from !== undefined && from > 0) {
+      const line = view.state.doc.line(Math.min(view.state.doc.lines, Math.floor(from) + 1))
+      view.dispatch({ effects: EditorView.scrollIntoView(line.from, { y: 'start' }) })
+    }
+    const recordPlace = () => rememberPlace(documentId, topLine(view), 'editor')
+    view.scrollDOM.addEventListener('scroll', recordPlace, { passive: true })
+
     return () => {
+      view.scrollDOM.removeEventListener('scroll', recordPlace)
       themeObserver.disconnect()
       detach()
       view.destroy()

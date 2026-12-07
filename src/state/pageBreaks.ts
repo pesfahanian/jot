@@ -61,17 +61,28 @@ async function run(documentId: string) {
   usePageBreaks.setState({ byDoc: { ...usePageBreaks.getState().byDoc, [documentId]: breaks } })
 }
 
-// An editor showing the document: its breaks are kept while any is open.
+// An editor or rendered view showing the document: its breaks are kept
+// while any is open.
+// Kept a few seconds after the last view closes, so switching between a
+// document's editor and its rendered tab doesn't blank them.
+const forgets = new Map<string, ReturnType<typeof setTimeout>>()
 export function watchPageBreaks(documentId: string): () => void {
+  clearTimeout(forgets.get(documentId))
   watched.set(documentId, (watched.get(documentId) ?? 0) + 1)
-  schedule(documentId, 0)
+  if (!usePageBreaks.getState().byDoc[documentId]) schedule(documentId, 0)
   return () => {
     const n = (watched.get(documentId) ?? 1) - 1
     if (n > 0) return void watched.set(documentId, n)
     watched.delete(documentId)
     clearTimeout(timers.get(documentId))
-    const { [documentId]: _gone, ...rest } = usePageBreaks.getState().byDoc
-    usePageBreaks.setState({ byDoc: rest })
+    forgets.set(
+      documentId,
+      setTimeout(() => {
+        if (watched.has(documentId)) return
+        const { [documentId]: _gone, ...rest } = usePageBreaks.getState().byDoc
+        usePageBreaks.setState({ byDoc: rest })
+      }, 5000),
+    )
   }
 }
 
@@ -83,5 +94,12 @@ export function previewPdfOptions(next: PdfOptions | null) {
   for (const id of watched.keys()) schedule(id, 400)
 }
 
-// The text changed: work them out again once typing pauses.
-export const pageBreaksStale = (documentId: string) => schedule(documentId, PAUSE)
+// The text changed (owner, 2026-12-07): the lines go at once — nothing stale
+// is ever shown — and come back, worked out again, once typing pauses.
+export function pageBreaksStale(documentId: string) {
+  if (usePageBreaks.getState().byDoc[documentId]) {
+    const { [documentId]: _gone, ...rest } = usePageBreaks.getState().byDoc
+    usePageBreaks.setState({ byDoc: rest })
+  }
+  schedule(documentId, PAUSE)
+}

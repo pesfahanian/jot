@@ -2,8 +2,9 @@ import type { EditorView } from '@codemirror/view'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { pageLabels } from '@/lib/pageBreaks'
-import { usePageBreaks } from '@/state/pageBreaks'
+import { usePageBreaks, watchPageBreaks } from '@/state/pageBreaks'
 import { followContent, openContent, viewsOf } from '@/editor/sessions'
+import { placeFor, rememberPlace, topLine } from '@/editor/viewPlace'
 import type { JotDocument } from '@/lib/db'
 import { getSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
@@ -112,6 +113,7 @@ export function RenderView({ doc }: { doc: JotDocument }) {
   }, [doc.id, doc.content, doc.dir])
 
   useScrollSync(doc.id, scroller, blocks)
+  usePlace(doc.id, scroller, blocks, doc.content)
   useEffect(() => {
     if (scroller.current) addCopyButtons(scroller.current)
   }, [blocks])
@@ -132,6 +134,9 @@ export function RenderView({ doc }: { doc: JotDocument }) {
   // Where printed pages start (state/pageBreaks.ts, worked out by the
   // document's editor): a rule over that block, "page N" at its end.
   const breaks = usePageBreaks((s) => s.byDoc[doc.id])
+  // Kept alive by this view too, so they show while the document's editor
+  // tab isn't the one on screen.
+  useEffect(() => watchPageBreaks(doc.id), [doc.id])
   const pageAt = pageLabels(breaks ?? [])
 
   return (
@@ -169,14 +174,6 @@ function anchorsOf(container: HTMLElement): Anchor[] {
   }))
 }
 
-// The editor's top visible line as a fractional, 0-based line number.
-function topLine(view: EditorView): number {
-  const y = view.scrollDOM.scrollTop - view.documentPadding.top
-  const block = view.lineBlockAtHeight(Math.max(0, y))
-  const line = view.state.doc.lineAt(block.from).number - 1
-  return line + Math.min(1, Math.max(0, (y - block.top) / Math.max(1, block.height)))
-}
-
 // Positions set by sync, per element, so their echo events can be told apart.
 const echoes = new WeakMap<HTMLElement, number>()
 function setScroll(el: HTMLElement, y: number) {
@@ -200,6 +197,51 @@ function scrollEditorToLine(view: EditorView, line: number) {
 
 const atBottom = (el: HTMLElement) => el.scrollTop + el.clientHeight >= el.scrollHeight - 2
 const toBottom = (el: HTMLElement) => setScroll(el, el.scrollHeight)
+
+// The source line at the rendered view's top (fractional, 0-based), and
+// the scroll position that puts a line there: between the two block anchors
+// around it, in proportion.
+function renderedTopLine(box: HTMLElement, lines: number): number {
+  const anchors = anchorsOf(box)
+  if (!anchors.length || box.scrollTop <= 0) return 0
+  const y = box.scrollTop
+  let i = anchors.findLastIndex((a) => a.top <= y)
+  if (i === -1) i = 0
+  const a = anchors[i]
+  const b = anchors[i + 1] ?? { line: lines, top: box.scrollHeight }
+  const t = b.top > a.top ? (y - a.top) / (b.top - a.top) : 0
+  return a.line + Math.max(0, Math.min(1, t)) * (b.line - a.line)
+}
+function scrollRenderedToLine(box: HTMLElement, line: number, lines: number) {
+  const anchors = anchorsOf(box)
+  if (!anchors.length) return
+  let i = anchors.findLastIndex((a) => a.line <= line)
+  if (i === -1) i = 0
+  const a = anchors[i]
+  const b = anchors[i + 1] ?? { line: lines, top: box.scrollHeight }
+  const t = b.line > a.line ? (line - a.line) / (b.line - a.line) : 0
+  setScroll(box, a.top + Math.max(0, Math.min(1, t)) * (b.top - a.top))
+}
+
+// Where you were (editor/viewPlace.ts): opening, the rendered view starts at
+// the line the editor was last at; scrolling, it records its own for the
+// editor to start from when the rendered tab closes.
+function usePlace(documentId: string, scroller: React.RefObject<HTMLDivElement | null>, blocks: RenderedBlock[] | null, saved: string) {
+  const placed = useRef(false)
+  useEffect(() => {
+    const box = scroller.current
+    if (!box || !blocks?.length) return
+    const lines = (openContent(documentId) ?? saved).split('\n').length
+    if (!placed.current) {
+      placed.current = true
+      const line = placeFor(documentId, 'rendered')
+      if (line !== undefined && line > 0) scrollRenderedToLine(box, line, lines)
+    }
+    const record = () => rememberPlace(documentId, renderedTopLine(box, lines), 'rendered')
+    box.addEventListener('scroll', record, { passive: true })
+    return () => box.removeEventListener('scroll', record)
+  }, [documentId, scroller, blocks, saved])
+}
 
 function useScrollSync(documentId: string, scroller: React.RefObject<HTMLDivElement | null>, blocks: RenderedBlock[] | null) {
   // Re-bind when panes change: editors of this document come and go.
