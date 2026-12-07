@@ -22,11 +22,13 @@ Open it and write. There's no account and no server. Your documents stay on your
 - Translates a selection (English and Farsi by default, or any language Google Translate knows), and can fix clear typos as you write — in English, and in Farsi, Arabic, French, Spanish, German or Dutch with a language pack
 - A command palette (Cmd/Ctrl + K) for every command and any document, with keyboard shortcuts you can change
 - Comfy mode: the document alone in a calm column, at the text size you like
+- Images from the web, in the preview and the PDF
+- Page breaks shown in the editor before you print, so you know where each page will start
 - Works offline once it has loaded
 
 ## Privacy
 
-Everything is stored in your browser; there is no account and no server. Your writing leaves it only when you choose to translate a selection, sent to Google Translate with your own key. Language packs are downloaded from jot.software itself, only when you add one. jot.software counts visits with Cloudflare Web Analytics, which uses no cookies and sees nothing of your documents.
+Everything is stored in your browser; there is no account and no server. Your writing leaves it only when you choose to translate a selection, sent to Google Translate with your own key. Images a document links to are loaded from where they live, like any web page's. Language packs are downloaded from jot.software itself, only when you add one. jot.software counts visits with Cloudflare Web Analytics, which uses no cookies and sees nothing of your documents.
 
 That also means the browser holds the only copy. Each browser (and profile, and installed app) has its own separate workspace, and clearing site data erases it. Export the whole workspace as a `.zip` now and then: it's your backup, and dropping it on jot brings everything back. Safari deletes a site's data on its own after a week without use, so jot is better in Chrome, Firefox or Edge.
 

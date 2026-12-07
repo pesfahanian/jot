@@ -89,7 +89,7 @@ function TranslateBody({ open, onClose }: { open: Open; onClose: () => void }) {
         </div>
         {key === null ? (
           <div className="flex flex-col gap-2.5 px-3 pt-2.5 pb-3">
-            <div className="text-[13px] leading-normal text-pretty">Translating a selection needs a Google Cloud Translation key. It's separate from your AI key, and no AI is involved.</div>
+            <div className="text-[13px] leading-normal text-pretty">Translating a selection needs a Google Cloud Translation key. No AI is involved.</div>
             <div className="flex items-center gap-1.5 font-mono text-[11px]">
               <span className="min-w-0 flex-auto truncate text-muted-foreground">settings → translation</span>
               <button type="button" className={button} onClick={onClose}>

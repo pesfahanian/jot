@@ -35,7 +35,7 @@ The icon at the far right of the bar at the bottom shows or hides the minimap.
 
 ## seeing it rendered
 
-Press Cmd/Ctrl + Shift + V, or the eye at the top right, to open the rendered view in a tab beside this one (or in a split: settings → editor). It scrolls along with the editor. Press it again, from either tab, to go back to the document.
+Press Cmd/Ctrl + Shift + V, or the eye at the top right, to open the rendered view in a tab beside this one (or in a split: settings → editor). It scrolls along with the editor, and switching between the two keeps your place. Press it again, from either tab, to go back to the document.
 
 Math is written in LaTeX, inline like $a^2 + b^2 = c^2$ or on its own:
 
@@ -78,8 +78,8 @@ The armchair at the top right of a document (or Cmd/Ctrl + Shift + Enter) leaves
 - Right-click a document to tag it with a colour, rename, pin or delete it. Double-click it to rename.
 - Double-click a tab to close it; the document stays in the sidebar. Drag tabs to reorder them, or onto another pane. Drop one on a pane's left or right edge for a new column, or on its top or bottom edge to stack two panes, up to three columns of two. Documents drag in from the sidebar too.
 - Drag the gaps between panes to resize them. Double-click a gap to even it out.
-- Drop .md files anywhere to import them, or pick files or a whole folder in settings → storage and backup, where the whole workspace exports as one .zip too. The export icon at the top right of a document saves it as Markdown, plain text or PDF (with page, font, colour, spacing, justify and page-number options). In a PDF, a line with only **\newpage** on it starts a new page; the rendered view shows it as a dashed line. Turn on **page breaks** in the PDF card (or the palette) to see where each printed page will start, in the editor and the rendered view.
-- Images from the web show and print: **![a cat](https://…)**. Local files aren't shown.
+- Drop .md files anywhere to import them, or pick files or a whole folder in settings → storage and backup, where the whole workspace exports as one .zip too. The export icon at the top right of a document saves it as Markdown, plain text or PDF (with page, font, colour, spacing, justify and page-number options). In a PDF, a line with only **\newpage** on it starts a new page; the rendered view shows it as a dashed line. Turn on **page breaks** in the PDF card (or the palette) to see where each printed page will start, in the editor and the rendered view; they clear while you type and come back when you pause. They match the print with the print dialog's margins on Default and scale at 100%.
+- Images from the web show and print: **![a cat](https://…)**; **\center** before one centres it. Local files aren't shown.
 - The **+** at the end of the tabs makes a new document, as in a browser. So does double-clicking the empty space beside the tabs, or below the documents in the sidebar.
 
 ## marking it up
