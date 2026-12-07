@@ -10,14 +10,17 @@ export type Mapper = { mapPos(pos: number, assoc?: number): number }
 
 const marks = (a: Annotation) => a.kind === 'highlight' || a.kind === 'underline'
 
-// Follows an edit. A mark whose text was deleted goes; a note stays where
-// its text was, with nothing under it, until it's deleted.
+// Follows an edit. A highlight, underline or note whose text was all
+// deleted goes with it (notes too since owner, 2026-12-06: a note lives as
+// long as its text); part of it deleted, it shrinks to what's left. Undo
+// brings it back with the text (editor/annotations.ts). A note already
+// without text, from before that rule, keeps its place.
 export function mapAnnotations(list: Annotation[], changes: Mapper, text: string): Annotation[] {
   const out: Annotation[] = []
   for (const a of list) {
     const from = changes.mapPos(a.from, 1)
     const to = Math.max(from, changes.mapPos(a.to, -1))
-    if (from === to && marks(a)) continue
+    if (from === to && (marks(a) || a.to > a.from)) continue
     out.push(from === a.from && to === a.to && text.slice(from, to) === a.quote ? a : { ...a, from, to, quote: text.slice(from, to) })
   }
   return out

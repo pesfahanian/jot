@@ -87,6 +87,7 @@ export const COMMANDS: Command[] = [
       if (pane?.active) ws.closeTab(pane.id, pane.active)
     },
   },
+  { id: 'togglePageBreaks', title: 'toggle page breaks', keys: [], run: () => void getSettings().then((s) => updateSettings({ pageBreaks: !(s.pageBreaks ?? false) })), state: (c) => (c.settings.pageBreaks ? 'on' : 'off') },
   { id: 'toggleMinimap', title: 'toggle minimap', keys: [], run: () => void getSettings().then((s) => updateSettings({ minimap: !(s.minimap ?? true) })), state: (c) => (c.settings.minimap ?? true ? 'on' : 'off') },
   { id: 'toggleTheme', title: 'toggle theme', keys: [], run: () => void getSettings().then((s) => updateSettings({ theme: nextTheme(s.theme) })), state: (c) => c.settings.theme },
   { id: 'toggleAnimations', title: 'settings: toggle animations', keys: [], run: () => void getSettings().then((s) => updateSettings({ animations: !(s.animations ?? true) })), state: (c) => (c.settings.animations ?? true ? 'on' : 'off') },

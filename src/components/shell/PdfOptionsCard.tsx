@@ -6,6 +6,7 @@ import { customSetsPage, NUMBER_PLACES, PDF_DEFAULTS, SIZES, SPACINGS, type PdfO
 import { getSettings, updateSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
 import { useAnnotations } from '@/state/annotations'
+import { previewPdfOptions } from '@/state/pageBreaks'
 
 // The PDF options card (design accepted 2026-10-05, frames 1–2): opens in
 // place of the export menu on every PDF export, filled with the last
@@ -63,6 +64,13 @@ export function PdfOptionsCard({ doc, text, onDone }: { doc: JotDocument; text: 
   const stored = useLiveQuery(() => getSettings().then((s) => ({ ...PDF_DEFAULTS, ...s.pdf })), [])
   const [o, setO] = useState<PdfOptions | null>(null)
   const opts = o ?? stored ?? null
+  // Page breaks in the editor (settings, saved at once), following the
+  // choices here as they change (state/pageBreaks.ts).
+  const pageBreaks = useLiveQuery(() => getSettings().then((s) => s.pageBreaks ?? false), []) ?? false
+  useEffect(() => {
+    previewPdfOptions(opts)
+  }, [opts])
+  useEffect(() => () => previewPdfOptions(null), [])
   const set = (patch: Partial<PdfOptions>) => setO((prev) => ({ ...(prev ?? stored ?? PDF_DEFAULTS), ...patch }))
   const self = useRef<HTMLDivElement>(null)
 
@@ -147,6 +155,9 @@ export function PdfOptionsCard({ doc, text, onDone }: { doc: JotDocument; text: 
         </Row>
         <Row label="line spacing">
           <Choices value={opts.spacing ?? 'regular'} options={SPACINGS} onChange={(spacing) => set({ spacing })} />
+        </Row>
+        <Row label="page breaks" note={pageBreaks ? 'in the editor, as these options print' : undefined}>
+          <Choices value={pageBreaks ? 'show' : 'off'} options={['off', 'show'] as const} onChange={(v) => void updateSettings({ pageBreaks: v === 'show' })} />
         </Row>
         <Row label="page numbers">
           <Choices value={opts.pageNumbers ? 'on' : 'off'} options={['off'] as const} onChange={() => set({ pageNumbers: false })} />

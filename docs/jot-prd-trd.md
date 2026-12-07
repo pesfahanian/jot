@@ -1,6 +1,6 @@
 # Jot — Product & Technical Requirements
 
-The entry point for understanding what Jot is. It consolidates the ADRs, the design system and the decisions made since v1, and points to the companion documents for detail. Kept current with the shipped app (last brought up to date 2026-11-28). Where Jot started somewhere else, the history is in the ADRs' amendments and `docs/todo.md`.
+The entry point for understanding what Jot is. It consolidates the ADRs, the design system and the decisions made since v1, and points to the companion documents for detail. Kept current with the shipped app (last brought up to date 2026-12-07). Where Jot started somewhere else, the history is in the ADRs' amendments and `docs/todo.md`.
 
 ## 1. Product overview
 
@@ -37,7 +37,7 @@ Full reasoning lives in the ADRs; this is the summary.
 | Storage | IndexedDB via Dexie | ADR-003 |
 | Rendering | marked, KaTeX, Mermaid; Paged.js for PDF pagination | — |
 | Spell-check | Hunspell compiled to WebAssembly, in a worker | open decision #30 |
-| Network | Only Google Cloud Translation (the user's own key), Cloudflare Web Analytics, and Jot's own files | ADR-004 + amendments |
+| Network | Only Google Cloud Translation (the user's own key), Cloudflare Web Analytics, Jot's own files, and the `https` images a document links to | ADR-004 + amendments |
 | Hosting | Static site on Cloudflare, with a service worker for offline use | — |
 | Backend | None | ADR-003, ADR-004 |
 
@@ -73,11 +73,11 @@ A summary only; `CLAUDE.md` maps each feature to its code, and the welcome guide
 
 | Area | What it covers |
 |---|---|
-| Shell | Sidebar (search, sort, colour filter, hide), tabs, up to 3 × 2 panes with drag and resize, the command palette, comfy mode with its text size, the status bar |
+| Shell | Sidebar (search, sort, colour filter, hide), tabs (double-click to close), up to 3 × 2 panes with drag and resize, the command palette, comfy mode with its text size, the status bar |
 | Writing | Continuous autosave (ADR-008), list continuation (including Persian-digit lists), formatting with Prettier, wrapping a selection in backticks or «guillemets», `\newpage` and `\center` |
-| Rendering | Live rendered view with scroll sync; GFM, KaTeX math, Mermaid diagrams, highlighted code; Farsi direction by block |
-| Export | Markdown, plain text, PDF. The PDF card covers page, margins, font, size, look, justify, line spacing, page-number position, annotations and custom CSS. A workspace `.zip` backup and import |
-| Annotations | Highlights, underlines and notes beside the text; shown in the rendered view; optional in PDF and Markdown export |
+| Rendering | Live rendered view with scroll sync, and the place kept between it and the editor; GFM, KaTeX math, Mermaid diagrams, highlighted code, web images (`https`); Farsi direction by block |
+| Export | Markdown, plain text, PDF. The PDF card covers page, margins, font, size, look, justify, line spacing, page-number position, annotations, custom CSS, and showing page breaks in the editor and rendered view before printing. A workspace `.zip` backup and import |
+| Annotations | Highlights, underlines and notes beside the text, each living as long as its text (undo restores both); shown in the rendered view; optional in PDF and Markdown export |
 | Spelling | Suggestions in English, built in. Packs for Farsi, Arabic, French, Spanish, German and Dutch. Your words. Per-document language switches |
 | Translate | A selection, through Google Cloud Translation with the user's key, with default and per-translation languages |
 | Compare | A diff of two documents or pasted text, both sides editable |

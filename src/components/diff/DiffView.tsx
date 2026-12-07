@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, Check } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { directionExtension } from '@/editor/direction'
-import { editorKeymap } from '@/editor/keymap'
+import { declineFileDrops, editorKeymap } from '@/editor/keymap'
 import { getSession, openContent } from '@/editor/sessions'
 import { jotEditorTheme } from '@/editor/theme'
 import { db, type Comparison, type DiffSide, type JotDocument } from '@/lib/db'
@@ -95,6 +95,8 @@ function sideExtensions(b: SideBinding, extra: Extension[] = []): { ext: Extensi
     drawSelection(),
     EditorView.lineWrapping,
     keymap.of(editorKeymap),
+    // A dropped file becomes a new document, never pasted into a side.
+    declineFileDrops,
     jotEditorTheme,
     directionExtension('auto'),
     placeholder('Paste or type text here.'),

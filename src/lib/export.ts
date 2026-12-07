@@ -1,6 +1,6 @@
 import { directionOf, type DirSetting } from './direction'
 import { PDF_DEFAULTS, pdfCss, type PdfOptions } from './pdfOptions'
-import { renderHtml } from './render'
+import { renderBlocks, renderHtml, imagePlaceholder } from './render'
 import type { Annotation } from './db'
 import { getSettings } from './settings'
 
@@ -103,13 +103,31 @@ function registerTableHeaders(win: Window) {
   Paged.registerHandlers(RepeatTableHeaders)
 }
 
-// The Paged.js polyfill runs inside the print frame, so its page styles never
+// Lays a document out into pages in an off-screen frame, exactly as the PDF
+// will be: the same renderer, the card's options, the fonts and every web
+// image loaded first, then Paged.js. Resolves once the pages exist. The
+// print (exportPdf) and the page-break preview (lib/pageBreaks.ts) share it,
+// so what the preview shows is what prints. With `lines`, each top-level
+// block carries the source line it starts on (data-jot-line).
+//
+// The Paged.js polyfill runs inside the frame, so its page styles never
 // touch the app. Referenced by path: the package exports only its main entry.
-export async function exportPdf(title: string, content: string, options: PdfOptions = PDF_DEFAULTS, dir: DirSetting = 'auto', annotations: Annotation[] = []) {
+export interface LaidOut {
+  frame: HTMLIFrameElement
+  doc: Document
+  win: Window
+}
+export async function layOutPages(title: string, content: string, options: PdfOptions, dir: DirSetting, annotations: Annotation[], { lines = false } = {}): Promise<LaidOut> {
   // Personal annotations print as chosen on the card: none, the marks, or
   // the marks with notes as footnotes.
   const marks = options.annotations === 'off' ? [] : annotations
-  const [body, { default: pagedUrl }] = await Promise.all([renderHtml(content, { theme: 'light', dir, annotations: marks, footnotes: options.annotations === 'notes' }), import('../../node_modules/pagedjs/dist/paged.polyfill.min.js?url')])
+  const opts = { theme: 'light' as const, dir, annotations: marks, footnotes: options.annotations === 'notes' }
+  const [body, { default: pagedUrl }] = await Promise.all([
+    lines
+      ? renderBlocks(content, opts).then((blocks) => blocks.map((b) => b.html.replace(/^(\s*<[a-zA-Z][\w-]*)/, `$1 data-jot-line="${b.line}"`)).join(''))
+      : renderHtml(content, opts),
+    import('../../node_modules/pagedjs/dist/paged.polyfill.min.js?url'),
+  ])
   // A document that reads right-to-left as a whole numbers its pages in
   // Persian digits (Farsi design, frame 8).
   const rtl = dir === 'rtl' || (dir === 'auto' && directionOf(content) === 'rtl')
@@ -121,12 +139,50 @@ export async function exportPdf(title: string, content: string, options: PdfOpti
   document.body.appendChild(frame)
   const doc = frame.contentDocument!
   const win = frame.contentWindow! as Window & { PagedConfig?: object }
-  const name = exportFilename(title, 'pdf').replace(/\.pdf$/, '')
-  const safeTitle = name.replace(/</g, '&lt;')
+  const safeTitle = exportFilename(title, 'pdf').replace(/\.pdf$/, '').replace(/</g, '&lt;')
   doc.open()
   doc.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${safeTitle}</title><style>${printStyles()}</style><style>${printCss}</style></head><body>${body}</body></html>`)
   doc.close()
   keepHeadingsWithNext(doc)
+  // Fonts and images first (Paged.js measures both), then paginate. Each
+  // web image is fetched now and goes into the PDF; one that can't load in
+  // 15 seconds, or at all, prints as its placeholder.
+  await (doc.fonts?.ready ?? Promise.resolve())
+  await Promise.all(
+    [...doc.images].map((img) =>
+      img.complete && img.naturalWidth > 0
+        ? Promise.resolve()
+        : new Promise<void>((done) => {
+            const fail = () => {
+              if (img.isConnected) img.outerHTML = imagePlaceholder(img.alt, img.src, "couldn't load it")
+              done()
+            }
+            const timer = setTimeout(fail, 15_000)
+            img.addEventListener('load', () => (clearTimeout(timer), done()), { once: true })
+            img.addEventListener('error', () => (clearTimeout(timer), fail()), { once: true })
+            if (img.complete) {
+              clearTimeout(timer)
+              if (img.naturalWidth > 0) done()
+              else fail()
+            }
+          }),
+    ),
+  )
+  return new Promise((resolve) => {
+    win.PagedConfig = {
+      auto: true,
+      before: () => registerTableHeaders(win),
+      after: () => resolve({ frame, doc, win }),
+    }
+    const script = doc.createElement('script')
+    script.src = pagedUrl
+    doc.head.appendChild(script)
+  })
+}
+
+export async function exportPdf(title: string, content: string, options: PdfOptions = PDF_DEFAULTS, dir: DirSetting = 'auto', annotations: Annotation[] = []) {
+  const { frame, win } = await layOutPages(title, content, options, dir, annotations)
+  const name = exportFilename(title, 'pdf').replace(/\.pdf$/, '')
   // Chrome names the saved PDF after the top page's title, not the print
   // frame's — so for the print, the app takes the document's name.
   const appTitle = document.title
@@ -150,25 +206,14 @@ export async function exportPdf(title: string, content: string, options: PdfOpti
     restoreTitle()
     removeFrame()
   })
-  // Fonts first (Paged.js measures text), then paginate, then print.
-  await (doc.fonts?.ready ?? Promise.resolve())
-  win.PagedConfig = {
-    auto: true,
-    before: () => registerTableHeaders(win),
-    after: () => {
-      document.title = name
-      win.focus()
-      win.print()
-      // print() returns once the dialog closes (afterprint may not fire
-      // everywhere).
-      restoreTitle()
-      if (!removed) {
-        window.addEventListener('pointerdown', later, true)
-        window.addEventListener('keydown', later, true)
-      }
-    },
+  document.title = name
+  win.focus()
+  win.print()
+  // print() returns once the dialog closes (afterprint may not fire
+  // everywhere).
+  restoreTitle()
+  if (!removed) {
+    window.addEventListener('pointerdown', later, true)
+    window.addEventListener('keydown', later, true)
   }
-  const script = doc.createElement('script')
-  script.src = pagedUrl
-  doc.head.appendChild(script)
 }

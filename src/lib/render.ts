@@ -72,6 +72,11 @@ async function prepare(md: string, opts: RenderOptions): Promise<Marked> {
 }
 
 const SAFE_HREF = /^(https?:|mailto:|#)/i
+
+// What stands in for an image Jot won't or can't show: its alt text, and
+// why on hover.
+export const imagePlaceholder = (alt: string, src: string, why = 'only images from the web (https) are shown') =>
+  `<span class="jot-img-missing" title="${escape(`${src} · ${why}`)}">${escape(alt || 'image')}</span>`
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // \newpage on a line of its own (owner, 2026-11-15, as in LaTeX): the PDF
@@ -156,6 +161,19 @@ function load(): Promise<Marked> {
         },
         strong({ tokens }) {
           return `<strong>${markFarsiRuns(this.parser.parseInline(tokens))}</strong>`
+        },
+        // Images (owner, 2026-12-06): from the web only, as VSCode's preview
+        // — https, or data: inline. Never fetched with a referrer. Anything
+        // else (a local path, http) shows as a quiet placeholder with its
+        // alt text; so does a web image that fails to load (RenderView,
+        // and the PDF waits for each one: lib/export.ts).
+        image({ href, title, text }) {
+          const src = href.trim()
+          if (/^(https:|data:image\/)/i.test(src)) {
+            const t = title ? ` title="${escape(title)}"` : ''
+            return `<img src="${escape(src)}" alt="${escape(text)}"${t} referrerpolicy="no-referrer" decoding="async">`
+          }
+          return imagePlaceholder(text, src)
         },
         link({ href, title, tokens }) {
           const text = this.parser.parseInline(tokens)

@@ -151,3 +151,18 @@ describe('\\center', () => {
     expect(await renderHtml('\\center')).not.toContain('jot-center')
   })
 })
+
+describe('images', () => {
+  it('shows web images, never with a referrer', async () => {
+    const html = await renderHtml('![a cat](https://example.com/cat.png "Cat")')
+    expect(html).toContain('<img src="https://example.com/cat.png" alt="a cat" title="Cat" referrerpolicy="no-referrer"')
+  })
+  it('stands in a placeholder for local paths and http', async () => {
+    for (const src of ['./pic.png', 'file:///Users/me/pic.png', 'http://example.com/pic.png']) {
+      const html = await renderHtml(`![a pic](${src})`)
+      expect(html).not.toContain('<img')
+      expect(html).toContain('<span class="jot-img-missing"')
+      expect(html).toContain('>a pic</span>')
+    }
+  })
+})
