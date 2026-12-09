@@ -17,13 +17,13 @@ import { cn } from '@/lib/utils'
 import { newComparison } from '@/state/actions'
 import { useDocuments } from '@/state/hooks'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { canSplit, columnsOf, comparisonIdOf, docIdOf, isDiffTab, isRenderTab, renderTab, type Edge } from '@/state/layout'
+import { canSplit, columnsOf, comparisonIdOf, docIdOf, isDiffTab, isRenderTab, renderPlace, type Edge, type RenderPlace } from '@/state/layout'
 import { splitEdge, useWorkspace } from '@/state/workspace'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { PdfOptionsCard } from './PdfOptionsCard'
 import { RenderView } from './RenderView'
 import { DocumentMenu } from './DocumentMenu'
-import { DiffIcon, PlusIcon, SplitIcon } from './icons'
+import { BesideIcon, DiffIcon, PlusIcon, SplitIcon } from './icons'
 import { QuietButton } from './Sidebar'
 import { TagMark } from './TagMark'
 import { useUi } from '@/state/ui'
@@ -96,15 +96,16 @@ function ExportItems({ doc, onPdf }: { doc: JotDocument; onPdf: () => void }) {
 
 function PaneControls({ paneId, doc, narrow }: { paneId: string; doc: JotDocument | undefined; narrow: boolean }) {
   const split = useWorkspace((s) => s.split)
-  const toggleRender = useWorkspace((s) => s.toggleRender)
+  const render = useWorkspace((s) => s.render)
   const edge = useWorkspace((s) => splitEdge(s.panes, s.focusedPaneId))
-  const rendered = useWorkspace((s) => !!doc && s.panes.some((p) => p.tabs.includes(renderTab(doc.id))))
+  // Where this document's rendered view is, if open: in a tab beside its
+  // own, or beside in another pane (round 7: the render control's halves).
+  const place = useWorkspace((s) => (doc ? renderPlace(s.panes, doc.id) : null))
   const enterComfy = useWorkspace((s) => s.enterComfy)
   const canSplit = !!doc && !!edge
-  // Render toggles this document's rendered tab (2g) — in a new pane where
-  // split would open one, or in the neighbouring pane when the grid is full.
   const canRender = !!doc
-  const renderTitle = rendered ? 'close render' : 'render'
+  const renderTitle = (how: RenderPlace) =>
+    place === how ? 'close render' : how === 'tab' ? (place ? 'move render to a tab' : 'render in a tab') : place ? 'move render beside' : 'render beside'
   // The PDF options card opens where the export menu was, anchored to the
   // same button, once the menu has closed.
   //
@@ -169,8 +170,11 @@ function PaneControls({ paneId, doc, narrow }: { paneId: string; doc: JotDocumen
             </PopoverAnchor>
             {doc && (
               <DropdownMenuContent align="end" className="w-[232px]" onCloseAutoFocus={menuClosed}>
-                <DropdownMenuItem disabled={!canRender} title={renderTitle} onSelect={toggleRender}>
-                  {rendered ? 'close render' : 'render'}
+                <DropdownMenuItem disabled={!canRender} onSelect={() => render('tab')}>
+                  {renderTitle('tab')}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!canRender} onSelect={() => render('beside')}>
+                  {renderTitle('beside')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={enterComfy}>comfy mode</DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -187,17 +191,30 @@ function PaneControls({ paneId, doc, narrow }: { paneId: string; doc: JotDocumen
   return (
     <>
       {splitButton}
-      <button
-        type="button"
-        className={cn(control, rendered && 'border-foreground text-foreground')}
-        disabled={!canRender}
-        aria-pressed={rendered}
-        title={renderTitle}
-        aria-label="render"
-        onClick={toggleRender}
-      >
-        <Eye size={13} strokeWidth={1.75} aria-hidden />
-      </button>
+      {/* Render, in two halves (owner, round 7): in a tab beside the
+          document's own, or beside it in a pane of its own. The half
+          matching where the rendered view is lights up and closes it; the
+          other half moves it there. */}
+      <div role="group" aria-label="render" className={cn(control, 'gap-0 overflow-hidden p-0', place && 'border-foreground')}>
+        {(['tab', 'beside'] as const).map((how) => (
+          <button
+            key={how}
+            type="button"
+            disabled={!canRender}
+            aria-pressed={place === how}
+            title={renderTitle(how)}
+            aria-label={how === 'tab' ? 'render in a tab' : 'render beside'}
+            onClick={() => render(how)}
+            className={cn(
+              'flex h-full items-center px-[8px] text-secondary-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:text-ink-dim',
+              how === 'beside' && 'border-l border-border-strong',
+              place === how && 'bg-hover-lift text-foreground',
+            )}
+          >
+            {how === 'tab' ? <Eye size={13} strokeWidth={1.75} aria-hidden /> : <BesideIcon down={edge === 'bottom'} />}
+          </button>
+        ))}
+      </div>
       {/* Comfy mode: this document alone, centred and larger. */}
       <button type="button" className={control} disabled={!doc} title="comfy mode" aria-label="comfy mode" onClick={enterComfy}>
         <Armchair size={13} strokeWidth={1.75} aria-hidden />

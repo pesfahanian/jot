@@ -76,6 +76,8 @@ export const COMMANDS: Command[] = [
       ws.setSearch(true)
     } },
   { id: 'toggleRender', title: 'toggle rendered view', keys: ['Mod-Shift-v'], run: () => useWorkspace.getState().toggleRender(), enabled: (c) => c.hasDocument },
+  { id: 'renderTab', title: 'render in a tab', keys: [], run: () => useWorkspace.getState().render('tab'), enabled: (c) => c.hasDocument },
+  { id: 'renderBeside', title: 'render beside', keys: [], run: () => useWorkspace.getState().render('beside'), enabled: (c) => c.hasDocument },
   { id: 'split', title: 'split pane', keys: [], run: () => useWorkspace.getState().split(), enabled: (c) => c.hasDocument },
   {
     id: 'closeTab',

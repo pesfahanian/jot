@@ -44,16 +44,12 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 function EditorPage() {
-  const renderIn = useLiveQuery(() => getSettings().then((s) => s.renderIn ?? 'tab'), []) ?? 'tab'
   const autofix = useLiveQuery(() => getSettings().then((s) => s.autofix ?? false), []) ?? false
   const ignored = useLiveQuery(() => getSettings().then((s) => s.spellIgnore ?? []), []) ?? []
   const centerTables = useLiveQuery(() => getSettings().then((s) => s.centerTables ?? true), []) ?? true
   return (
     <Page>
       <SectionHead title="editor" />
-      <Row title="rendered view" detail={renderIn === 'tab' ? 'Opens in a new tab.' : 'Opens beside the document.'}>
-        <Segmented value={renderIn} options={['tab', 'split'] as const} onChange={(renderIn) => void updateSettings({ renderIn })} />
-      </Row>
       <Row title="centre tables" detail="Narrow tables are centred in the rendered view and PDF.">
         <Switch label="centre tables" on={centerTables} onChange={(on) => void updateSettings({ centerTables: on })} />
       </Row>

@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { db, type Comparison, type JotDocument, type PaneLayout, type TagColor, type Workspace } from '@/lib/db'
 import type { SortMode } from '@/lib/docList'
-import { getSettings } from '@/lib/settings'
-import { columnsOf, comparisonIdOf, docIdOf, isDiffTab, insertPane, MAX_COLUMNS, MAX_PANES, moveTab, parkFor, removePane, renderTab, resize, splitWithTab, tidy, unpark, type DraggedTab, type Edge, type Parked } from './layout'
+import { getSettings, updateSettings } from '@/lib/settings'
+import { columnsOf, comparisonIdOf, docIdOf, isDiffTab, insertPane, MAX_COLUMNS, MAX_PANES, moveTab, parkFor, removePane, renderPlace, renderTab, resize, splitWithTab, tidy, unpark, type DraggedTab, type Edge, type Parked, type RenderPlace } from './layout'
 
 // Shell state: panes and their tabs, which pane has focus, and the sidebar's
 // own controls. Document records live in IndexedDB and are read live; this
@@ -64,6 +64,7 @@ interface WorkspaceState {
   split(): void
   openBeside(documentId: string): void
   toggleRender(): void
+  render(how: RenderPlace, remember?: boolean): void
   setDragTab(tab: DraggedTab | null): void
   dropTabOnStrip(to: string, index: number): void
   dropTabOnEdge(target: string, side: Edge | 'center'): void
@@ -206,65 +207,71 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     if (next) set({ panes: next, focusedPaneId: pane.id })
   },
 
-  // Render (2g, Cmd/Ctrl+Shift+V) toggles the focused document's rendered
-  // view — a tab ("render:" + id), movable like any other. By default it
-  // opens as a new tab beside the editor's, in the same pane; with settings →
-  // editor → rendered view set to "split", in a new pane where split would
-  // put it (right, else below), or, with no room, as a tab in the
-  // neighbouring pane, focus staying put. Pressed again, from the editor or
-  // the rendered tab, every rendered tab of that document closes.
-  toggleRender() {
+  // The render control (owner, round 7) is two halves: render in a tab,
+  // beside the document's own in its pane, or render beside, in a pane of
+  // its own (right, else below; with no room, as a tab in the neighbouring
+  // pane). A document has one rendered view. The half matching where it is
+  // now (layout.ts renderPlace) closes it; the other half moves it there.
+  // Every click is remembered as the way Cmd/Ctrl+Shift+V opens it
+  // (settings.renderIn, once the "rendered view" setting).
+  render(how, remember = true) {
     const { panes, focusedPaneId } = get()
     const active = panes.find((p) => p.id === focusedPaneId)?.active
     if (!active || isDiffTab(active)) return
     const docId = docIdOf(active)
     const rid = renderTab(docId)
-    const closeAll = () => {
-      for (const p of get().panes) if (p.tabs.includes(rid)) get().closeTab(p.id, rid)
+    if (remember) void updateSettings({ renderIn: how === 'tab' ? 'tab' : 'split' })
+    const was = renderPlace(panes, docId)
+    // The document's own pane: the focused one if its tab is there, else
+    // the first that has it.
+    const home = (ps: PaneLayout[]) => ps.find((p) => p.id === get().focusedPaneId && p.tabs.includes(docId)) ?? ps.find((p) => p.tabs.includes(docId))
+    if (was === 'beside' && how === 'tab' && !home(panes)) {
+      // Its document's tab was closed: it comes back, just before the
+      // rendered tab, which stays where it is.
+      return set({ panes: panes.map((p) => (p.tabs.includes(rid) ? { ...p, tabs: p.tabs.flatMap((t) => (t === rid ? [docId, rid] : [t])) } : p)) })
     }
-    // Pressed on a rendered tab in tab mode: un-render (owner, 2026-11-27).
-    // The rendered tab gives way to its document's own tab — that tab if
-    // the pane has it, or reopened in the rendered tab's place — instead of
-    // closing like any tab, which handed focus to whatever sat to its right.
-    // In split mode the rendered view's own pane just closes, as before.
-    if (active === rid) {
-      void getSettings().then(({ renderIn }) => {
-        if ((renderIn ?? 'tab') !== 'tab') return closeAll()
-        const { panes, focusedPaneId } = get()
-        const here = panes.find((p) => p.id === focusedPaneId && p.tabs.includes(rid))
-        if (!here) return closeAll()
-        set({
-          panes: panes.map((p) => {
-            if (p.id !== here.id) return p
-            const tabs = p.tabs.includes(docId) ? p.tabs.filter((t) => t !== rid) : p.tabs.map((t) => (t === rid ? docId : t))
-            return { ...p, tabs, active: docId }
-          }),
-        })
-        // Its rendered tabs in other panes go too.
-        for (const p of get().panes) if (p.id !== here.id && p.tabs.includes(rid)) get().closeTab(p.id, rid)
+    if (was) {
+      // A pane that has the document as well shows it in the rendered
+      // tab's stead (un-render, owner 2026-11-27); any other rendered tab
+      // just closes, its pane with it if that leaves it empty.
+      set({
+        panes: get().panes.map((p) =>
+          p.tabs.includes(rid) && p.tabs.includes(docId) ? { ...p, tabs: p.tabs.filter((t) => t !== rid), active: p.active === rid ? docId : p.active } : p,
+        ),
       })
-      return
+      for (const p of get().panes) if (p.tabs.includes(rid)) get().closeTab(p.id, rid)
+      if (was === how) return
     }
-    if (panes.some((p) => p.tabs.includes(rid))) return closeAll()
-    void getSettings().then(({ renderIn }) => {
-      const { panes, focusedPaneId } = get()
-      const i = panes.findIndex((p) => p.id === focusedPaneId)
-      if (i === -1 || panes.some((p) => p.tabs.includes(rid))) return
-      const besideIn = (j: number, focus: boolean) =>
-        set({
-          panes: panes.map((p, k) => {
-            if (k !== j) return p
-            const at = p.active ? p.tabs.indexOf(p.active) + 1 : p.tabs.length
-            return { ...p, tabs: [...p.tabs.slice(0, at), rid, ...p.tabs.slice(at)], active: rid }
-          }),
-          ...(focus ? { focusedPaneId: panes[j].id } : {}),
-        })
-      if ((renderIn ?? 'tab') === 'tab') return besideIn(i, true)
-      const edge = splitEdge(panes, focusedPaneId)
-      const next = edge && insertPane(panes, focusedPaneId, edge, { id: newPaneId(), tabs: [rid], active: rid })
-      if (next) return set({ panes: next })
-      besideIn(i + 1 < panes.length ? i + 1 : Math.max(0, i - 1), false)
-    })
+    const ps = get().panes
+    const at = home(ps)
+    if (!at) return
+    const i = ps.indexOf(at)
+    const besideIn = (j: number, focus: boolean) =>
+      set({
+        panes: ps.map((p, k) => {
+          if (k !== j) return p
+          const after = p.tabs.includes(docId) ? p.tabs.indexOf(docId) + 1 : p.active ? p.tabs.indexOf(p.active) + 1 : p.tabs.length
+          return { ...p, tabs: [...p.tabs.slice(0, after), rid, ...p.tabs.slice(after)], active: rid }
+        }),
+        focusedPaneId: focus ? ps[j].id : at.id,
+      })
+    if (how === 'tab') return besideIn(i, true)
+    // Beside: focus stays with the document.
+    const edge = splitEdge(ps, at.id)
+    const next = edge && insertPane(ps, at.id, edge, { id: newPaneId(), tabs: [rid], active: rid })
+    if (next) return set({ panes: next, focusedPaneId: at.id })
+    besideIn(i + 1 < ps.length ? i + 1 : Math.max(0, i - 1), false)
+  },
+
+  // Cmd/Ctrl+Shift+V: closes the focused document's rendered view if it has
+  // one, else opens it the way the render control was last clicked.
+  toggleRender() {
+    const { panes, focusedPaneId } = get()
+    const active = panes.find((p) => p.id === focusedPaneId)?.active
+    if (!active || isDiffTab(active)) return
+    const was = renderPlace(panes, docIdOf(active))
+    if (was) return get().render(was, false)
+    void getSettings().then(({ renderIn }) => get().render((renderIn ?? 'tab') === 'tab' ? 'tab' : 'beside', false))
   },
 
   setDragTab: (tab) => set({ dragTab: tab }),

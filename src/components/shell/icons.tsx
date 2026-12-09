@@ -58,6 +58,17 @@ export function SplitIcon({ down = false }: { down?: boolean }) {
   )
 }
 
+// Render beside (round 7): the split outline with its far half filled —
+// the rendered view opens where split would put a pane.
+export function BesideIcon({ down = false }: { down?: boolean }) {
+  return (
+    <span className={cn('flex h-[9px] w-[11px] overflow-hidden rounded-[2px] border border-current', down && 'flex-col')}>
+      <span className={cn('flex-auto border-current', down ? 'border-b' : 'border-r')} />
+      <span className="flex-auto bg-current opacity-60" />
+    </span>
+  )
+}
+
 // "No color" is absence, drawn as a struck empty square — never a seventh
 // color value (§1.5).
 export function NoColorMark({ className }: { className?: string }) {

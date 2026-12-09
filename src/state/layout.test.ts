@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PaneLayout } from '@/lib/db'
-import { canSplit, columnsOf, docIdOf, isRenderTab, moveTab, removePane, splitWithTab, tidy } from './layout'
+import { canSplit, columnsOf, docIdOf, isRenderTab, moveTab, removePane, renderPlace, renderTab, splitWithTab, tidy } from './layout'
 import { splitEdge } from './workspace'
 
 const pane = (id: string, tabs: string[], active = tabs[0] ?? null): PaneLayout => ({ id, tabs, active })
@@ -150,5 +150,17 @@ describe('comfy mode parking', () => {
     expect(parked).toEqual([{ id: 'b', tabs: ['d2', 'd3'], active: 'd3', below: false, size: undefined, split: undefined }])
     const back = unpark({ panes, focusedPaneId: 'b' }, [...parked, { id: 't', tabs: ['d9'], active: 'd9' }], 'b')
     expect(back).toEqual([panes[0], { ...panes[1], tabs: ['d2', 'd3', 'd9'], active: 'd3' }, panes[2]])
+  })
+})
+
+describe('renderPlace', () => {
+  it('is "tab" beside its document, "beside" anywhere else, else nowhere', () => {
+    const r = renderTab('a')
+    expect(renderPlace([pane('A', ['a'])], 'a')).toBe(null)
+    expect(renderPlace([pane('A', ['a', r])], 'a')).toBe('tab')
+    expect(renderPlace([pane('A', ['a']), pane('B', [r])], 'a')).toBe('beside')
+    expect(renderPlace([pane('A', ['a']), pane('B', ['b', r])], 'a')).toBe('beside')
+    // Its document's tab closed: beside.
+    expect(renderPlace([pane('A', ['b', r])], 'a')).toBe('beside')
   })
 })

@@ -35,7 +35,7 @@ The icon at the far right of the bar at the bottom shows or hides the minimap.
 
 ## seeing it rendered
 
-Press Cmd/Ctrl + Shift + V, or the eye at the top right, to open the rendered view in a tab beside this one (or in a split: settings → editor). It scrolls along with the editor, and switching between the two keeps your place. Press it again, from either tab, to go back to the document.
+The render control at the top right has two halves: the eye opens the rendered view in a tab beside this one, the other half beside it in a pane of its own. The lit half closes it; the other half moves it. Cmd/Ctrl + Shift + V opens it the way you last clicked, and closes it. It scrolls along with the editor, and switching between the two keeps your place.
 
 Math is written in LaTeX, inline like $a^2 + b^2 = c^2$ or on its own:
 
@@ -72,7 +72,7 @@ The armchair at the top right of a document (or Cmd/Ctrl + Shift + Enter) leaves
 
 ## organising
 
-- The sidebar holds your documents. **+** makes a new one; beside it are search, and one button to sort and filter by colour tag. The last icon (or Cmd/Ctrl + B) hides the sidebar, or brings it back.
+- The sidebar holds your documents. **+** makes a new one; beside it are search, and one button to sort and filter by colour tag. The icon before the logo (or Cmd/Ctrl + B) hides the sidebar, or brings it back; it stays in the same spot either way.
 - The gear at the bottom of the sidebar (Cmd/Ctrl + ,) opens settings: the theme, spelling and its languages, keyboard shortcuts, translation, import and your storage. Every shortcut can be changed there.
 - **+** asks for a name first: type one and press Enter, or just click into the empty page to start writing. Esc, or clicking elsewhere, makes nothing. An unnamed document names itself after its first line as you write; rename it and the name stays.
 - Right-click a document to tag it with a colour, rename, pin or delete it. Double-click it to rename.

@@ -54,7 +54,7 @@ IndexedDB tables (`src/lib/db.ts`):
   - `spellLatin`, `spellArabic`: this document's spell-check languages, or `off`.
 - **settings** (one record):
   - theme, animations and minimap;
-  - rendered-view placement, and centred tables;
+  - how Cmd/Ctrl+Shift+V opens the rendered view (the render control's half last clicked), and centred tables;
   - spell-check on/off, your words (`spellIgnore`), the Latin-script default language;
   - translation key and default languages, recent languages;
   - keyboard shortcuts;
