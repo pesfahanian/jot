@@ -41,9 +41,13 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system'
   // The editor's minimap (Phase 8); on unless turned off.
   minimap: boolean
-  // Where the rendered view opens: a new tab in the same pane (the default)
-  // or a split beside it.
+  // How Cmd/Ctrl+Shift+V opens the rendered view: the render control's half
+  // last clicked — a tab beside the document's (the default) or beside it,
+  // "split". Once a setting of its own; now only remembered (round 7).
   renderIn?: 'tab' | 'split'
+  // The rendered view in the editor's colours — headings, links, inline
+  // code and quotes (owner, round 7). On unless turned off.
+  renderColors?: boolean
   // Animations (round 4, motion spec); on unless turned off. The system's
   // reduced-motion request turns them off regardless.
   animations?: boolean

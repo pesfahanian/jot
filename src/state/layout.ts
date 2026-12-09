@@ -21,6 +21,17 @@ export const MAX_PANES = MAX_COLUMNS * MAX_ROWS
 // id) — an ordinary tab, as VSCode's preview is, so every tab move applies.
 const RENDER = 'render:'
 export const renderTab = (docId: string) => RENDER + docId
+
+// Where a document's rendered view is (round 7): "tab" when it shares a pane
+// with the document's own tab, "beside" anywhere else — its own pane, a
+// neighbouring one, or a pane it was dragged to — or nowhere.
+export type RenderPlace = 'tab' | 'beside'
+export function renderPlace(panes: PaneLayout[], docId: string): RenderPlace | null {
+  const rid = RENDER + docId
+  const with_ = panes.filter((p) => p.tabs.includes(rid))
+  if (!with_.length) return null
+  return with_.some((p) => p.tabs.includes(docId)) ? 'tab' : 'beside'
+}
 export const isRenderTab = (tabId: string | null | undefined) => !!tabId?.startsWith(RENDER)
 export const docIdOf = (tabId: string) => (tabId.startsWith(RENDER) ? tabId.slice(RENDER.length) : tabId)
 

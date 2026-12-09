@@ -44,16 +44,12 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 function EditorPage() {
-  const renderIn = useLiveQuery(() => getSettings().then((s) => s.renderIn ?? 'tab'), []) ?? 'tab'
   const autofix = useLiveQuery(() => getSettings().then((s) => s.autofix ?? false), []) ?? false
   const ignored = useLiveQuery(() => getSettings().then((s) => s.spellIgnore ?? []), []) ?? []
   const centerTables = useLiveQuery(() => getSettings().then((s) => s.centerTables ?? true), []) ?? true
   return (
     <Page>
       <SectionHead title="editor" />
-      <Row title="rendered view" detail={renderIn === 'tab' ? 'Opens in a new tab.' : 'Opens beside the document.'}>
-        <Segmented value={renderIn} options={['tab', 'split'] as const} onChange={(renderIn) => void updateSettings({ renderIn })} />
-      </Row>
       <Row title="centre tables" detail="Narrow tables are centred in the rendered view and PDF.">
         <Switch label="centre tables" on={centerTables} onChange={(on) => void updateSettings({ centerTables: on })} />
       </Row>
@@ -100,6 +96,7 @@ function IgnoredWords({ words }: { words: string[] }) {
 function AppearancePage() {
   const { preference, resolved } = useTheme()
   const motion = useMotion()
+  const renderColors = useLiveQuery(() => getSettings().then((s) => s.renderColors ?? true), []) ?? true
   return (
     <Page>
       <SectionHead title="appearance" />
@@ -108,6 +105,9 @@ function AppearancePage() {
       </Row>
       <Row title="animations" detail={motion.systemReduced ? 'Off: your system asks for reduced motion.' : 'Brief motion as menus and panes open.'}>
         <Switch label="animations" on={motion.on} disabled={motion.systemReduced} onChange={(on) => void updateSettings({ animations: on })} />
+      </Row>
+      <Row title="colours in the rendered view" detail="Headings, links, code and quotes in the editor's colours. The PDF's colours are its look, in the PDF card.">
+        <Switch label="colours in the rendered view" on={renderColors} onChange={(on) => void updateSettings({ renderColors: on })} />
       </Row>
     </Page>
   )

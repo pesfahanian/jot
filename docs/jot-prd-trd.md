@@ -53,8 +53,8 @@ IndexedDB tables (`src/lib/db.ts`):
   - `autoTitle`: the title follows the first line until renamed;
   - `spellLatin`, `spellArabic`: this document's spell-check languages, or `off`.
 - **settings** (one record):
-  - theme, animations and minimap;
-  - rendered-view placement, and centred tables;
+  - theme, animations, the rendered view in the editor's colours (on unless turned off), and minimap;
+  - how Cmd/Ctrl+Shift+V opens the rendered view (the render control's half last clicked), and centred tables;
   - spell-check on/off, your words (`spellIgnore`), the Latin-script default language;
   - translation key and default languages, recent languages;
   - keyboard shortcuts;
@@ -74,9 +74,9 @@ A summary only; `CLAUDE.md` maps each feature to its code, and the welcome guide
 | Area | What it covers |
 |---|---|
 | Shell | Sidebar (search, sort, colour filter, hide), tabs (double-click to close), up to 3 × 2 panes with drag and resize, the command palette, comfy mode with its text size, the status bar |
-| Writing | Continuous autosave (ADR-008), list continuation (including Persian-digit lists), formatting with Prettier, wrapping a selection in backticks or «guillemets», `\newpage` and `\center` |
+| Writing | Continuous autosave (ADR-008), list continuation (including Persian-digit lists), formatting with Prettier, wrapping a selection in backticks or «guillemets», `\newpage`, `\center` and `\blank` (offered when a line starts with a backslash, and listed in the guide) |
 | Rendering | Live rendered view with scroll sync, and the place kept between it and the editor; GFM, KaTeX math, Mermaid diagrams, highlighted code, web images (`https`); Farsi direction by block |
-| Export | Markdown, plain text, PDF. The PDF card covers page, margins, font, size, look, justify, line spacing, page-number position, annotations, custom CSS, and showing page breaks in the editor and rendered view before printing. A workspace `.zip` backup and import |
+| Export | Markdown, plain text, PDF. The PDF card covers page, margins, font, size, look (jot: the editor's colours; monochrome; classic), justify, line spacing, page-number position, annotations, custom CSS, and showing page breaks in the editor and rendered view before printing. A workspace `.zip` backup and import |
 | Annotations | Highlights, underlines and notes beside the text, each living as long as its text (undo restores both); shown in the rendered view; optional in PDF and Markdown export |
 | Spelling | Suggestions in English, built in. Packs for Farsi, Arabic, French, Spanish, German and Dutch. Your words. Per-document language switches |
 | Translate | A selection, through Google Cloud Translation with the user's key, with default and per-translation languages |

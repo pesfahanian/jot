@@ -22,6 +22,7 @@ import { docIdOf } from '@/state/layout'
 import { draftFieldInSidebar, focusedPane, useWorkspace } from '@/state/workspace'
 import { DocumentListMenu } from './DocumentMenu'
 import { FilterIcon, PinIcon, PlusIcon, SearchIcon } from './icons'
+import { MACROS } from '@/lib/macros'
 import { SidebarToggle } from './SidebarToggle'
 import { tagClass } from './tagClass'
 import { TagMark } from './TagMark'
@@ -144,8 +145,8 @@ function FileRowBody({ doc, selected, now }: { doc: JotDocument; selected: boole
   )
 }
 
-// The guide card (Phase 10): the shortcuts worth knowing, as keycaps, and a
-// quiet way back to the welcome document — the person's own copy if it
+// The guide card (Phase 10): the shortcuts worth knowing, as keycaps, the
+// macros (round 7), and a quiet way back to the welcome document — the person's own copy if it
 // still exists, else a fresh one (lib/welcome.ts).
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 const MOD = isMac ? '⌘' : 'Ctrl'
@@ -192,6 +193,16 @@ function GuideButton() {
                 <span className="text-[12.5px] text-secondary-foreground">{g.does}</span>
               </div>
             ))}
+          </div>
+          {/* The macros (lib/macros.ts), as a line starts with them. */}
+          <div className="flex flex-col gap-2 border-t border-border px-4 py-3">
+            {MACROS.map((m) => (
+              <div key={m.name} className="flex items-baseline gap-3">
+                <code className="w-[92px] flex-none font-mono text-[12px] text-foreground">{m.name}</code>
+                <span className="text-[12.5px] text-secondary-foreground">{m.does}</span>
+              </div>
+            ))}
+            <span className="text-[12.5px] leading-relaxed text-muted-foreground">Type \ at the start of a line for the list.</span>
           </div>
           <div className="flex flex-col gap-1 border-t border-border px-4 py-3 text-[12.5px] leading-relaxed text-secondary-foreground">
             <span>Drag tabs to reorder or split, and documents in from the sidebar. Right-click a document for colour, rename, pin and delete.</span>
@@ -471,13 +482,19 @@ export function Sidebar({ docs }: { docs: JotDocument[] }) {
       style={{ width }}
       className="flex min-h-0 flex-none flex-col overflow-hidden rounded-(--radius-panel) border border-border-strong bg-card"
     >
-      <header className="flex h-[38px] flex-none items-center gap-0.5 border-b border-border pr-1.5 pl-3.5">
+      <header className="flex h-[38px] flex-none items-center gap-0.5 border-b border-border pr-1.5 pl-2.5">
         {searchOpen ? (
           <SearchField />
         ) : (
           <>
-            <span className="flex flex-auto items-center text-foreground">
-              <Wordmark />
+            {/* Toggle, then wordmark: laid out exactly as they start the
+                first pane's tab strip while the sidebar is hidden, so
+                neither moves when it hides or comes back (owner, round 7). */}
+            <span className="flex flex-auto items-center gap-1">
+              <SidebarToggle />
+              <span className="pl-1 text-foreground">
+                <Wordmark />
+              </span>
             </span>
             <button type="button" title="new document" className={iconButton} onClick={startDraft}>
               <PlusIcon />
@@ -486,8 +503,6 @@ export function Sidebar({ docs }: { docs: JotDocument[] }) {
               <SearchIcon />
             </button>
             <SortFilterBox docs={docs} />
-            <span className="mx-[3px] h-3.5 w-px bg-border" />
-            <SidebarToggle />
           </>
         )}
       </header>

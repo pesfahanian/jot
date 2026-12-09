@@ -1,9 +1,10 @@
 import { PanelLeft } from 'lucide-react'
 import { useWorkspace } from '@/state/workspace'
 
-// Hide / show the sidebar (round 4, frames 1–2): last in the sidebar's
-// header, after a hairline; with the sidebar hidden it moves to the start of
-// the first pane's tab strip, beside the wordmark. ⌘B either way.
+// Hide / show the sidebar (round 4, frames 1–2): first in the sidebar's
+// header, before the wordmark; with the sidebar hidden, toggle and wordmark
+// start the first pane's tab strip in the very same spot (round 7). ⌘B
+// either way.
 export function SidebarToggle() {
   const open = useWorkspace((s) => s.sidebarOpen)
   const toggle = useWorkspace((s) => s.toggleSidebar)
