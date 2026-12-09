@@ -197,6 +197,8 @@ export function pdfCss(o: PdfOptions, rtl = false, center = { tables: true }): s
   hr { border: none; border-top: 1px solid #CCD0D3; margin: 1.6em 0; }
   /* \\center: one line centred (doubled class: over any preset's alignment). */
   .jot-center.jot-center > * { text-align: center; }
+  /* \\blank: one empty line of space, the text's own line height. */
+  .jot-blank { height: 1lh; }
   /* \\newpage: the next block starts a new page; nothing printed. */
   .jot-pagebreak { break-after: page; height: 0; margin: 0; }
   /* Web images, no taller than most of a page; one that couldn't load

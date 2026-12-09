@@ -74,7 +74,7 @@ A summary only; `CLAUDE.md` maps each feature to its code, and the welcome guide
 | Area | What it covers |
 |---|---|
 | Shell | Sidebar (search, sort, colour filter, hide), tabs (double-click to close), up to 3 × 2 panes with drag and resize, the command palette, comfy mode with its text size, the status bar |
-| Writing | Continuous autosave (ADR-008), list continuation (including Persian-digit lists), formatting with Prettier, wrapping a selection in backticks or «guillemets», `\newpage` and `\center` |
+| Writing | Continuous autosave (ADR-008), list continuation (including Persian-digit lists), formatting with Prettier, wrapping a selection in backticks or «guillemets», `\newpage`, `\center` and `\blank` (offered when a line starts with a backslash, and listed in the guide) |
 | Rendering | Live rendered view with scroll sync, and the place kept between it and the editor; GFM, KaTeX math, Mermaid diagrams, highlighted code, web images (`https`); Farsi direction by block |
 | Export | Markdown, plain text, PDF. The PDF card covers page, margins, font, size, look, justify, line spacing, page-number position, annotations, custom CSS, and showing page breaks in the editor and rendered view before printing. A workspace `.zip` backup and import |
 | Annotations | Highlights, underlines and notes beside the text, each living as long as its text (undo restores both); shown in the rendered view; optional in PDF and Markdown export |

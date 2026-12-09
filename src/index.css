@@ -411,6 +411,8 @@
     }
     /* \center: one line centred, a paragraph or a heading. */
     .jot-rendered .jot-center.jot-center > * { text-align: center; }
+    /* \blank: one empty line of space, the text's own line height. */
+    .jot-rendered .jot-blank { height: 1lh; }
     /* \newpage: where the PDF starts a new page — a dashed line, named. */
     .jot-rendered .jot-pagebreak { position: relative; border-top: 1px dashed var(--border-strong); margin: 2em 0; }
     .jot-rendered .jot-pagebreak::after {

@@ -135,6 +135,23 @@ describe('\\newpage', () => {
   })
 })
 
+describe('\\blank', () => {
+  const BLANK = '<div class="jot-blank"'
+  it('is an empty line of space on a line of its own; several stack', async () => {
+    const html = await renderHtml('one\n\\blank\n\\blank\ntwo\n\n  \\blank  \n\nthree')
+    expect(html.split(BLANK)).toHaveLength(4)
+    expect(html).toContain('<p>one</p>')
+    expect(html).toContain('<p>two</p>')
+    expect(html).not.toContain('\\blank')
+  })
+  it('is plain text inside code, or with other text on its line', async () => {
+    expect(await renderHtml('```\n\\blank\n```')).not.toContain(BLANK)
+    expect(await renderHtml('`\\blank`')).not.toContain(BLANK)
+    expect(await renderHtml('a \\blank b')).not.toContain(BLANK)
+    expect(await renderHtml('\\blanket')).not.toContain(BLANK)
+  })
+})
+
 describe('\\center', () => {
   it('centres one line: a paragraph or a heading', async () => {
     expect(await renderHtml('\\center A title line')).toBe('<div class="jot-center"><p>A title line</p>\n</div>\n')

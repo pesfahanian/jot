@@ -22,6 +22,7 @@ import { docIdOf } from '@/state/layout'
 import { draftFieldInSidebar, focusedPane, useWorkspace } from '@/state/workspace'
 import { DocumentListMenu } from './DocumentMenu'
 import { FilterIcon, PinIcon, PlusIcon, SearchIcon } from './icons'
+import { MACROS } from '@/lib/macros'
 import { SidebarToggle } from './SidebarToggle'
 import { tagClass } from './tagClass'
 import { TagMark } from './TagMark'
@@ -144,8 +145,8 @@ function FileRowBody({ doc, selected, now }: { doc: JotDocument; selected: boole
   )
 }
 
-// The guide card (Phase 10): the shortcuts worth knowing, as keycaps, and a
-// quiet way back to the welcome document — the person's own copy if it
+// The guide card (Phase 10): the shortcuts worth knowing, as keycaps, the
+// macros (round 7), and a quiet way back to the welcome document — the person's own copy if it
 // still exists, else a fresh one (lib/welcome.ts).
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 const MOD = isMac ? '⌘' : 'Ctrl'
@@ -192,6 +193,16 @@ function GuideButton() {
                 <span className="text-[12.5px] text-secondary-foreground">{g.does}</span>
               </div>
             ))}
+          </div>
+          {/* The macros (lib/macros.ts), as a line starts with them. */}
+          <div className="flex flex-col gap-2 border-t border-border px-4 py-3">
+            {MACROS.map((m) => (
+              <div key={m.name} className="flex items-baseline gap-3">
+                <code className="w-[92px] flex-none font-mono text-[12px] text-foreground">{m.name}</code>
+                <span className="text-[12.5px] text-secondary-foreground">{m.does}</span>
+              </div>
+            ))}
+            <span className="text-[12.5px] leading-relaxed text-muted-foreground">Type \ at the start of a line for the list.</span>
           </div>
           <div className="flex flex-col gap-1 border-t border-border px-4 py-3 text-[12.5px] leading-relaxed text-secondary-foreground">
             <span>Drag tabs to reorder or split, and documents in from the sidebar. Right-click a document for colour, rename, pin and delete.</span>

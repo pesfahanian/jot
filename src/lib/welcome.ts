@@ -29,7 +29,7 @@ Cmd/Ctrl + Shift + I tidies the whole document: bullets, emphasis and table colu
 
 Select some text and type a backtick to wrap it in backticks; quotes and brackets wrap the same way.
 
-A line that starts with **\center** is centred in the rendered view and the PDF, a heading too: **\center # title**.
+Three macros shape the page in the rendered view and the PDF. A line that starts with **\center** is centred, a heading too: **\center # title**. **\newpage** on a line of its own starts a new page, and **\blank** leaves an empty line of space. Type ` + '`\\`' + String.raw` at the start of a line to pick one; the guide (**?**) lists them too.
 
 The icon at the far right of the bar at the bottom shows or hides the minimap.
 

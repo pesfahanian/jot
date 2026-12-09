@@ -95,6 +95,22 @@ const pageBreak: TokenizerAndRendererExtension = {
   renderer: () => '<div class="jot-pagebreak" role="separator" aria-label="page break"></div>\n',
 }
 
+// \blank on a line of its own (owner, round 7): one empty line of space,
+// the body's line height, in the rendered view and the PDF — Markdown
+// otherwise folds any run of empty lines into one gap. Several in a row
+// stack. Inside code it's just text.
+const BLANK = /^[ \t]*\\blank[ \t]*(?:\n|$)/
+const blankLine: TokenizerAndRendererExtension = {
+  name: 'blank',
+  level: 'block',
+  start: (src) => src.match(/^[ \t]*\\blank[ \t]*$/m)?.index,
+  tokenizer(src) {
+    const m = BLANK.exec(src)
+    if (m) return { type: 'blank', raw: m[0] }
+  },
+  renderer: () => '<div class="jot-blank" aria-hidden="true"></div>\n',
+}
+
 // \center at the start of a line (owner, 2026-11-27): that line is
 // centred in the rendered view and the PDF — a paragraph, or a heading
 // (\center # Title). One line only; like \newpage it ends a paragraph above
@@ -117,7 +133,7 @@ function load(): Promise<Marked> {
   instance ??= import('marked').then(({ Marked }) => {
     const m = new Marked({ gfm: true })
     m.use(mathExtension)
-    m.use({ extensions: [pageBreak, centerLine] })
+    m.use({ extensions: [pageBreak, blankLine, centerLine] })
     m.use({
       renderer: {
         html({ text }) {
