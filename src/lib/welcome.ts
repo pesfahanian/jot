@@ -73,7 +73,7 @@ The armchair at the top right of a document (or Cmd/Ctrl + Shift + Enter) leaves
 ## organising
 
 - The sidebar holds your documents. **+** makes a new one; beside it are search, and one button to sort and filter by colour tag. The icon before the logo (or Cmd/Ctrl + B) hides the sidebar, or brings it back; it stays in the same spot either way.
-- The gear at the bottom of the sidebar (Cmd/Ctrl + ,) opens settings: the theme, spelling and its languages, keyboard shortcuts, translation, import and your storage. Every shortcut can be changed there.
+- The gear at the bottom of the sidebar (Cmd/Ctrl + ,) opens settings: the theme (and whether the rendered view takes the editor's colours), spelling and its languages, keyboard shortcuts, translation, import and your storage. Every shortcut can be changed there.
 - **+** asks for a name first: type one and press Enter, or just click into the empty page to start writing. Esc, or clicking elsewhere, makes nothing. An unnamed document names itself after its first line as you write; rename it and the name stays.
 - Right-click a document to tag it with a colour, rename, pin or delete it. Double-click it to rename.
 - Double-click a tab to close it; the document stays in the sidebar. Drag tabs to reorder them, or onto another pane. Drop one on a pane's left or right edge for a new column, or on its top or bottom edge to stack two panes, up to three columns of two. Documents drag in from the sidebar too.

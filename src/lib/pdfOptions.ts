@@ -86,17 +86,20 @@ export const customSetsPage = (css: string) => /@page\b/i.test(css.replace(/\/\*
 const NUMBER_INK: Record<Preset, string> = { jot: '#868B91', monochrome: '#808080', classic: '#5F6469' }
 
 const PRESETS: Record<Preset, string> = {
-  // Today's look; every value a v3 token's light value.
+  // Jot's own look: the editor's colours on paper (owner, round 7) —
+  // headings red, links blue, inline code green, quotes grey; bold and
+  // italic stay ink. Every value a v3 token's light value.
   jot: `
     body { color: #25292F; }
+    h1, h2, h3, h4, h5, h6 { color: #A83442; }
     a { color: #0068B2; text-decoration: underline; text-decoration-thickness: 0.15mm; text-underline-offset: 2px; }
-    blockquote { border-inline-start: 0.5mm solid #CCD0D3; padding-inline-start: 12px; color: #383E43; }
+    blockquote { border-inline-start: 0.5mm solid #CCD0D3; padding-inline-start: 12px; color: #5F6469; }
     table { border-top: 1px solid #B4B8BC; border-bottom: 1px solid #B4B8BC; }
     th { font-weight: 600; border-bottom: 1px solid #B4B8BC; }
     td { border-bottom: 1px solid #E6E8EA; }
-    code { background: #F1F4F6; padding: 0 3px; border-radius: 3px; }
+    code { background: #F1F4F6; padding: 0 3px; border-radius: 3px; color: #0B7643; }
     pre { background: #F1F4F6; padding: 10px 12px; border-radius: 1.2mm; }
-    pre code { background: none; padding: 0; }
+    pre code { background: none; padding: 0; color: inherit; }
     .code-keyword { color: #A83442; } .code-string { color: #0B7643; } .code-number { color: #7B6000; }
     .code-function { color: #0068B2; } .code-comment { color: #8A8F95; font-style: italic; }
     .jot-diagram { border: 1px solid #CCD0D3; border-radius: 8px; }

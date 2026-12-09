@@ -401,6 +401,14 @@
     .jot-rendered .jot-math-block { margin: 0 0 0.9em; overflow-x: auto; overflow-y: hidden; }
     .jot-rendered .katex { font-size: 1.08em; }
     .jot-rendered blockquote { border-inline-start: 2px solid var(--border-strong); padding-inline-start: 12px; color: var(--secondary-foreground); }
+    /* The editor's colours (settings → appearance, on by default; owner,
+       round 7): headings, links, inline code and quotes as the editor
+       draws them, in either theme. Bold and italic stay ink. */
+    .jot-rendered.jot-colors :is(h1, h2, h3, h4, h5, h6) { color: var(--syn-heading); }
+    .jot-rendered.jot-colors a { color: var(--syn-link); text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+    .jot-rendered.jot-colors a:hover { text-decoration-color: currentColor; }
+    .jot-rendered.jot-colors :not(pre) > code { color: var(--syn-code); }
+    .jot-rendered.jot-colors blockquote { color: var(--syn-quote); }
     .jot-rendered hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
     /* Where a printed page starts (state/pageBreaks.ts): a thin rule over
        the block, "page N" at its end. */

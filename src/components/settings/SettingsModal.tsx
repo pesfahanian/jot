@@ -96,6 +96,7 @@ function IgnoredWords({ words }: { words: string[] }) {
 function AppearancePage() {
   const { preference, resolved } = useTheme()
   const motion = useMotion()
+  const renderColors = useLiveQuery(() => getSettings().then((s) => s.renderColors ?? true), []) ?? true
   return (
     <Page>
       <SectionHead title="appearance" />
@@ -104,6 +105,9 @@ function AppearancePage() {
       </Row>
       <Row title="animations" detail={motion.systemReduced ? 'Off: your system asks for reduced motion.' : 'Brief motion as menus and panes open.'}>
         <Switch label="animations" on={motion.on} disabled={motion.systemReduced} onChange={(on) => void updateSettings({ animations: on })} />
+      </Row>
+      <Row title="colours in the rendered view" detail="Headings, links, code and quotes in the editor's colours. The PDF's colours are its look, in the PDF card.">
+        <Switch label="colours in the rendered view" on={renderColors} onChange={(on) => void updateSettings({ renderColors: on })} />
       </Row>
     </Page>
   )

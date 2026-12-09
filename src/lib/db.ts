@@ -45,6 +45,9 @@ export interface Settings {
   // last clicked — a tab beside the document's (the default) or beside it,
   // "split". Once a setting of its own; now only remembered (round 7).
   renderIn?: 'tab' | 'split'
+  // The rendered view in the editor's colours — headings, links, inline
+  // code and quotes (owner, round 7). On unless turned off.
+  renderColors?: boolean
   // Animations (round 4, motion spec); on unless turned off. The system's
   // reduced-motion request turns them off regardless.
   animations?: boolean
