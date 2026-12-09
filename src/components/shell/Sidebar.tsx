@@ -471,13 +471,19 @@ export function Sidebar({ docs }: { docs: JotDocument[] }) {
       style={{ width }}
       className="flex min-h-0 flex-none flex-col overflow-hidden rounded-(--radius-panel) border border-border-strong bg-card"
     >
-      <header className="flex h-[38px] flex-none items-center gap-0.5 border-b border-border pr-1.5 pl-3.5">
+      <header className="flex h-[38px] flex-none items-center gap-0.5 border-b border-border pr-1.5 pl-2.5">
         {searchOpen ? (
           <SearchField />
         ) : (
           <>
-            <span className="flex flex-auto items-center text-foreground">
-              <Wordmark />
+            {/* Toggle, then wordmark: laid out exactly as they start the
+                first pane's tab strip while the sidebar is hidden, so
+                neither moves when it hides or comes back (owner, round 7). */}
+            <span className="flex flex-auto items-center gap-1">
+              <SidebarToggle />
+              <span className="pl-1 text-foreground">
+                <Wordmark />
+              </span>
             </span>
             <button type="button" title="new document" className={iconButton} onClick={startDraft}>
               <PlusIcon />
@@ -486,8 +492,6 @@ export function Sidebar({ docs }: { docs: JotDocument[] }) {
               <SearchIcon />
             </button>
             <SortFilterBox docs={docs} />
-            <span className="mx-[3px] h-3.5 w-px bg-border" />
-            <SidebarToggle />
           </>
         )}
       </header>
