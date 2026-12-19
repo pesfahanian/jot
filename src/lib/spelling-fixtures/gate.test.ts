@@ -1,28 +1,50 @@
-import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
-import { hunspellSpeller } from '@/lib/hunspell'
-import { setFrequencies, suggestionFor } from '@/lib/spelling'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Speller } from '@/lib/spelling'
+import { englishSpeller, fixture, measure, proseAlarms, slips } from './eval'
 
-// The gate for the engine switch (open decision #30, owner 2026-11-21):
-// Hunspell plus Jot's ranking gives exactly today's English answers —
-// every fix, in order, and whether it's sure — on all 499 cases of the
-// fixture (en-typos.tsv), as nspell recorded them (en-baseline.json).
+// The English spelling gate (round 8 run-in; before it, the gate held
+// English to nspell's exact answers, mistakes and all). Every change to
+// the checker, its ranking or its dictionary must keep these — the numbers
+// are just under what the run-in reached (eval-report.md has the full run).
+// What must never happen: "fix" changing a word to the wrong one, a word
+// that must be left alone being marked, "fix" changing a correct word in
+// the docs' prose.
 
-const DIR = 'src/lib/spelling-fixtures'
+let spell: Speller & { dispose(): void }
+beforeAll(async () => {
+  spell = await englishSpeller()
+}, 60_000)
+afterAll(() => spell?.dispose())
 
-describe('English with Hunspell', () => {
-  it('matches the nspell baseline on every case', async () => {
-    setFrequencies(readFileSync('public/dict/en.freq', 'utf8'))
-    const spell = await hunspellSpeller(readFileSync('public/dict/en.aff', 'utf8'), readFileSync('public/dict/en.dic', 'utf8'), { ownSuggestions: false })
-    const baseline = JSON.parse(readFileSync(`${DIR}/en-baseline.json`, 'utf8')) as { typed: string; before: string; fixes: string[] | null; sure: boolean | null }[]
-    expect(baseline).toHaveLength(499)
-    const differ = baseline
-      .map((b) => {
-        const f = suggestionFor(spell, b.typed, b.before)
-        return { typed: b.typed, want: { fixes: b.fixes, sure: b.sure }, got: { fixes: f?.fixes ?? null, sure: f?.sure ?? null } }
-      })
-      .filter((c) => JSON.stringify(c.want) !== JSON.stringify(c.got))
-    expect(differ).toEqual([])
-    spell.dispose()
+describe('English spelling gate', () => {
+  it('real misspellings (en-typos.tsv): right, never wrongly sure, never marks what must be left alone', () => {
+    const { all, wrong } = measure(spell, fixture())
+    expect(wrong).toEqual([])
+    expect(all.alone).toBe(111)
+    expect(all.marked / all.typos).toBeGreaterThanOrEqual(0.98)
+    expect(all.top1 / all.typos).toBeGreaterThanOrEqual(0.93)
+    expect(all.top4 / all.typos).toBeGreaterThanOrEqual(0.98)
+    expect(all.sure / all.typos).toBeGreaterThanOrEqual(0.62)
+  }, 60_000)
+
+  it('one keyboard slip in a common word: found, and "fix" almost never guesses wrong', () => {
+    const { all } = measure(spell, slips(spell, 500, false, 7))
+    expect(all.marked / all.typos).toBeGreaterThanOrEqual(0.99)
+    expect(all.top1 / all.typos).toBeGreaterThanOrEqual(0.93)
+    expect(all.sureWrong).toBeLessThanOrEqual(2)
+  }, 60_000)
+
+  it('two slips: mostly found, rarely wrongly sure', () => {
+    const { all } = measure(spell, slips(spell, 250, true, 11))
+    expect(all.marked / all.typos).toBeGreaterThanOrEqual(0.78)
+    expect(all.top1 / all.typos).toBeGreaterThanOrEqual(0.48)
+    expect(all.sureWrong).toBeLessThanOrEqual(1)
+  }, 60_000)
+
+  it('the docs\' prose: "fix" changes no correct word, and few are marked', () => {
+    const { words, alarms } = proseAlarms(spell)
+    expect(words).toBeGreaterThan(15_000)
+    expect(alarms.filter(([, m]) => m.sure).map(([w, m]) => `${w} → ${m.fixes[0]}`)).toEqual([])
+    expect(alarms.length).toBeLessThanOrEqual(30)
   }, 60_000)
 })

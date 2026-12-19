@@ -1,24 +1,22 @@
 # English spelling fixture — sources and baseline
 
-`en-typos.tsv` is the test set that gates switching Jot's spelling engine from
-nspell to Hunspell-WASM (open decision #30): Hunspell plus Jot's ranking
-(`src/lib/spelling.ts`) must give the answers recorded in `en-baseline.json`,
-except where this report says today's answer is wrong.
+`en-typos.tsv` is the set of real misspellings Jot's English checker is held
+to. It began as the gate for switching the engine from nspell to Hunspell-WASM
+(open decision #30, recorded against nspell's answers); since the round 8
+spelling run-in it is one of the gate's three sets (`eval.ts`), judged by its
+own `expected` column, not by what nspell answered.
 
 - `en-typos.tsv` — 499 cases. Columns: `typed`, `expected` (empty = must come
   back `null`: a real word, a name, a code-ish token, a word under 3 letters),
   `kind`, `source`, `before` (the text before the word on its line; empty for
   all but the sentence-start group).
-- `en-baseline.json` — today's `suggestionFor(spell, typed, before)` for every
-  case, in the same order: `{ typed, before, fixes, sure }`, `null`s kept.
-- `baseline.test.ts` — rewrites the baseline. Skipped unless asked for:
+- `eval.ts` — measures the checker on it, on seeded keyboard slips of common
+  words, and on false alarms in the docs' prose; `gate.test.ts` runs on every
+  `pnpm test`; `eval.test.ts` writes the full `eval-report.md`:
 
   ```bash
-  SPELL_BASELINE=1 pnpm vitest run src/lib/spelling-fixtures
+  SPELL_EVAL=1 pnpm vitest run src/lib/spelling-fixtures/eval.test.ts
   ```
-
-Recorded 2026-11-21 against `main` at 57f60dd (dictionary and `en.freq` as in
-`public/dict/`).
 
 ## Sources and licences
 
@@ -85,7 +83,12 @@ makes.
 | leave-alone | 55 |
 | **total** | **499** (388 typos, 111 left alone) |
 
-## Report — today's behaviour (nspell + Jot's ranking)
+## Report — nspell's behaviour (2026-11-21), kept for the record
+
+What the checker did before the run-in; `eval-report.md` has today's. The
+run-in fixed the four sure-but-wrong cases (`abnd`, `abd`, `frim`, `persue`
+are no longer sure), `accidently`, `incidently` (now right), and the
+two-slip typos nspell couldn't reach (`proffesional`, `maintainance`).
 
 Top-1: the first fix (what a click applies) is the expected word. Top-4: it is
 anywhere in the menu. Sure: the case would be changed by "fix all".

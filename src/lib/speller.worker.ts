@@ -29,7 +29,9 @@ function load(lang: string) {
     if (lang === 'en') {
       const [aff, dic, freq] = await Promise.all([text('/dict/en.aff'), text('/dict/en.dic'), text('/dict/en.freq').catch(() => '')])
       setFrequencies(freq)
-      return hunspellSpeller(aff, dic, { ownSuggestions: false })
+      // Hunspell's own suggestions too, since the round 8 run-in: they reach
+      // the long two-slip typos ("immedietly") the candidates can't.
+      return hunspellSpeller(aff, dic, { ownSuggestions: true })
     }
     const pack = await readPack(lang)
     return pack ? hunspellSpeller(pack.aff, pack.dic, { ownSuggestions: true }) : null

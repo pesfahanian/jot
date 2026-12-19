@@ -176,6 +176,35 @@ export function suggestionsFor(spell: Speller, word: string, lang: SpellLanguage
 // The best fix alone (tests, and anything that needs one word).
 export const fixFor = (spell: Speller, word: string, lang: SpellLanguage = ENGLISH) => suggestionsFor(spell, word, lang)?.fixes[0] ?? null
 
+// A rival: another fix nearly as close (one slip more at most) that is
+// more common than the best — "abnd" could be "band" or "and", "frim"
+// "firm" or "from". Then the best isn't sure, whatever the gap in score
+// (round 8 run-in: these were the sure-but-wrong fixes). How common is
+// known for English only.
+const RIVAL_SLACK = 0.5
+// The commonest English words, a band above SCOWL's most common level:
+// what tells "teh" → "the" (sure; "ten" is far rarer) from "abd" → "bad"
+// ("and" is far commoner) — SCOWL puts all four in its top level.
+const COMMONEST = new Set(
+  'the of and to in is you that it he was for on are as with his they at be this have from or one had by but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run important until children side feet car mile night walk white sea began grow took river four carry state once book hear stop without second later miss idea enough eat face watch far really almost let above girl sometimes mountain cut young talk soon list song being leave family it\'s'.split(' '),
+)
+function rivalled(word: string, best: string, scored: { s: string }[], lang: SpellLanguage): boolean {
+  if (lang.code !== 'en') return false
+  const cost = slipCost(word, best, lang)
+  const level = (w: string) => (COMMONEST.has(w) ? 5 : (levelOf(w) ?? levelOf(w.toLowerCase()) ?? 99))
+  return scored.some((c) => c.s !== best && slipCost(word, c.s, lang) <= cost + RIVAL_SLACK && level(c.s) < level(best))
+}
+
+// A known word behind a common prefix — "debounce", "unminified",
+// "prerender": most likely a coinage the dictionary hasn't caught up with,
+// so its fix is never sure (round 8 run-in: "fix" turned "debounce" into
+// "denounce"). It is still marked, for a click. Suffixes and two joined
+// words are left out: "managable" and "allready" look just like
+// "resumable" and "minimap", and the typos are far commoner; the
+// dictionary's added words (scripts/en-extra.txt) cover the coinages.
+const PREFIXES = ['un', 're', 'pre', 'de', 'non', 'mini', 'micro', 'multi', 'sub', 'super', 'over', 'under', 'auto', 'co', 'inter', 'anti', 'dis', 'post', 'meta', 'out']
+const coinage = (spell: Speller, word: string) => PREFIXES.some((p) => word.startsWith(p) && word.length - p.length >= 5 && spell.correct(word.slice(p.length)))
+
 function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
   const shape = shapeOf(lang)
   if ([...word].length < 3 || !shape.lower.test(word) || (lang.code === 'en' && NEVER.has(word)) || spell.correct(word)) return null
@@ -189,11 +218,20 @@ function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | n
     .map((c) => ({ s: c.s, score: c.edit + rare(c.s) + c.i * 0.001 }))
     .sort((x, y) => x.score - y.score)
   if (!scored.length) return null
+  // An acronym written in small letters ("html" for HTML) is left alone.
+  if (scored.some((c) => c.s.toLowerCase() === word && c.s === c.s.toUpperCase())) return null
   const best = scored[0]
+  // No vowel, and the fix only adds letters ("txt" → "text", "src"): an
+  // abbreviation, not a slip — a missed vowel key ("wprk", "thw") still is.
+  if (lang.code === 'en' && !/[aeiouy]/.test(word) && [...best.s].length > [...word].length) return null
+  // A capital alone away from a name few would mean ("dir" → "Dir",
+  // "lang" → "Lang") is never sure; "arabic" → "Arabic" can be.
+  const caseOnly = best.s.toLowerCase() === word.toLowerCase()
+  const unsure = lang.code === 'en' && ((caseOnly && levelOf(best.s) === undefined) || coinage(spell, word))
   // Never sure in Farsi (owner, 2026-11-21, open decision #32): the dictionary
   // is formal Persian, so spoken forms (میخوام) look like typos; a click can
   // still fix one, but "fix all" leaves them alone.
-  const sure = lang.code !== 'fa' && slipCost(word, best.s, lang) <= SURE_COST && (scored.length === 1 || scored[1].score - best.score >= SURE_GAP)
+  const sure = lang.code !== 'fa' && !unsure && slipCost(word, best.s, lang) <= SURE_COST && (scored.length === 1 || scored[1].score - best.score >= SURE_GAP) && !rivalled(word, best.s, scored, lang)
   return { fixes: scored.slice(0, SHOWN).map((c) => c.s), sure }
 }
 

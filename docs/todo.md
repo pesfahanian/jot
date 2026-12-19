@@ -25,6 +25,16 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 | **17: AI mode** ✓ (built 2026-10-20, branch `phase-17`; prompts tested against a stubbed provider only — live tuning with a real key still open) | The mode and its transition; chat with local per-document history (deleted with the document, kept through undo; in the zip — lean yes); AI notes queued and sent Claude Design style, personal notes by switch; a proposals prompt (edits anchored like review flags) and one results screen for every run, the style review folded in, with the review / diff switch (as decided / all accepted); full translation to a new side-by-side document | 14b, 16 (notes); prompt work: proposals and translation (Farsi ↔ English), token budgets for document + history |
 | **Later** | ~~Telemetry~~ done 2026-11-16 (Cloudflare Web Analytics, polish round 3); premium tier (own big decision — needs a backend; its AI premise went with the AI suite on 2026-11-15); Jot's own autocomplete | — |
 
+## Spelling run-in (owner, 2026-12-19, "آب بندی": English false alarms, and misses like "immedietly"; branch `spelling-run-in`)
+
+Measured first, then changed, every change checked against the numbers (`src/lib/spelling-fixtures/eval-report.md`): the 499 real misspellings of `en-typos.tsv`, 3,000 seeded keyboard slips of common words, and every word of the repo's English docs as a false-alarm test.
+
+- **Long typos reached:** Hunspell's own suggestions for English too, after Jot's candidates (the packs had them already). "immedietly", "proffesional", "maintainance" are now found; "accidently" and "incidently" get the right word (they got "anciently", "indigently"). Two-slip typos found: 79% → 81%.
+- **"fix" never guesses wrong on real misspellings** (4 before: abnd, abd, frim, persue): a fix isn't sure when a commoner word is as near (a band of the ~250 commonest words breaks SCOWL's top-level ties: "the" beats "ten", "and" beats "bad"). Sure fixes on real typos: 66% → 64%.
+- **False alarms in correct prose:** about 176 → 51 marks (82 → 24 distinct words, now almost all product names and abbreviations), and "fix" changes none (13 before: minimap → minimal, debounce → denounce, txt → text, pdf → PDF…). The dictionary gains the endings of words it knows from SCOWL's larger lists (durations, dialogs, workspaces — the rest of those lists also accepted real typos, so not taken) and modern words written out (`scripts/en-extra.txt`); lower-case acronyms and vowel-less abbreviations are left alone; a capital alone onto a rare name (dir → Dir) and a known word behind a prefix are never sure.
+- **Words no longer split:** a curly apostrophe or an accent ended an English word, so "doesn’t" was checked as "doesn" and "café" as "caf".
+- **The gate** (`gate.test.ts`, every `pnpm test`, ~15 s) holds these numbers, in place of matching nspell's old answers; nspell is gone.
+
 ## Round 7: features (owner, 2026-12-09; branch `round-7`)
 
 - **The sidebar toggle sits before the wordmark**, laid out exactly as it starts the first pane's tab strip while the sidebar is hidden, so toggle and wordmark stay on the same pixels when it hides or comes back.

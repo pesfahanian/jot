@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { fixFor, levelOf, setFrequencies, suggestionFor, suggestionsFor } from './spelling'
 
 // The suggestion ranking against the real dictionary and word levels
-// (public/dict/).
-const spell = await hunspellSpeller(readFileSync('public/dict/en.aff', 'utf8'), readFileSync('public/dict/en.dic', 'utf8'), { ownSuggestions: false })
+// (public/dict/), with the speller built as the worker builds it.
+const spell = await hunspellSpeller(readFileSync('public/dict/en.aff', 'utf8'), readFileSync('public/dict/en.dic', 'utf8'), { ownSuggestions: true })
 setFrequencies(readFileSync('public/dict/en.freq', 'utf8'))
 
 describe('spelling suggestions', () => {
@@ -54,6 +54,36 @@ describe('spelling suggestions', () => {
     // Already right, at a sentence's start or anywhere: never marked.
     expect(first('Tuesday', '')).toBeNull()
     expect(first('Thursday', 'It was. ')).toBeNull()
+  })
+})
+
+// Found in the round 8 run-in (spelling-fixtures/eval-report.md).
+describe('spelling hard cases', () => {
+  it('reaches long typos two slips from the word', () => {
+    expect(['immedietly', 'proffesional', 'maintainance', 'accidently', 'incidently'].map((w) => fixFor(spell, w))).toEqual(['immediately', 'professional', 'maintenance', 'accidentally', 'incidentally'])
+  })
+  it('is never sure when a commoner word is as near', () => {
+    for (const w of ['abd', 'frim', 'persue']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(false)
+    for (const w of ['teh', 'adn', 'recieve']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(true)
+  })
+  it('leaves acronyms and abbreviations in small letters alone, not a missed vowel key', () => {
+    for (const w of ['html', 'pdf', 'http', 'txt', 'css']) expect(suggestionFor(spell, w, ''), w).toBeNull()
+    expect(fixFor(spell, 'wprk')).toBe('work')
+    expect(fixFor(spell, 'thw')).toBe('the')
+  })
+  it('is never sure of a capital alone onto a rare name', () => {
+    expect(suggestionFor(spell, 'lang', '')?.sure ?? false).toBe(false)
+    expect(suggestionFor(spell, 'dir', '')?.sure ?? false).toBe(false)
+  })
+  it('is never sure of a fix for a known word behind a prefix', () => {
+    // A stand-in dictionary: "debounce" (de + bounce) was "fixed" to "denounce".
+    const words = new Set(['bounce', 'denounce'])
+    const small = { correct: (w: string) => words.has(w), suggest: () => ['denounce'] }
+    expect(suggestionFor(small, 'debounce', '')).toEqual({ fixes: ['denounce'], sure: false })
+    expect(suggestionFor(small, 'denoucne', '')).toEqual({ fixes: ['denounce'], sure: true })
+  })
+  it('knows plurals and modern words the SCOWL lists lacked', () => {
+    for (const w of ['durations', 'dialogs', 'workspaces', 'backend', 'debounce', 'minimap', 'roadmap', 'tooltip', 'memoised']) expect(suggestionFor(spell, w, ''), w).toBeNull()
   })
 })
 

@@ -28,8 +28,10 @@ import { directionAt } from './direction'
 export const spellingCompartment = new Compartment()
 
 const PAUSE = 600
-const WORD = /[A-Za-z]+(?:'[A-Za-z]+)*/g
-// Other Latin languages: accented letters too (é, ß, ñ, ij).
+// Latin words, apostrophes (straight or curly) and accented letters in them
+// — English too since the round 8 run-in: "doesn’t" was checked as
+// "doesn", "café" as "caf". English checks a–z words only (lib/spelling.ts),
+// so such a word is left alone there; other languages check them.
 const LATIN_WORD = /\p{Script=Latin}+(?:['’]\p{Script=Latin}+)*/gu
 // Farsi and Arabic: letters and their marks, joined by the ZWNJ; never digits.
 const ARABIC_WORD = /(?:(?=\p{Script=Arabic})[\p{L}\p{M}])+(?:\u200c(?:(?=\p{Script=Arabic})[\p{L}\p{M}])+)*/gu
@@ -196,7 +198,7 @@ function plugin(documentId: string) {
         const latinLang = languageFor('latin', installed, latinDefault, this.docLang)
         const arabicLang = languageFor('arabic', installed, latinDefault, this.docLang)
         const scans: [RegExp, Script, string][] = []
-        if (latinLang) scans.push([latinLang === 'en' ? WORD : LATIN_WORD, 'latin', latinLang])
+        if (latinLang) scans.push([LATIN_WORD, 'latin', latinLang])
         if (arabicLang) scans.push([ARABIC_WORD, 'arabic', arabicLang])
         let held: { from: number; to: number } | null = null
         const words: { from: number; to: number; word: string; before: string; script: Script; lang: string }[] = []
