@@ -57,6 +57,8 @@ def greet(name):
     return f"hello, {name}"
 ` + '```' + String.raw`
 
+Sections fold by their headings: hover a heading and click the arrow at its left.
+
 | shortcut | does |
 |---|---|
 | Cmd/Ctrl + Shift + V | rendered view |
@@ -64,6 +66,7 @@ def greet(name):
 | Cmd/Ctrl + F | find and replace |
 | Cmd/Ctrl + K | the command palette: every command, and any document by name |
 | Cmd/Ctrl + B | hide or show the sidebar |
+| Cmd/Ctrl + K, then Cmd/Ctrl + 0 / J | fold / unfold every section (Cmd/Ctrl + K, then 1–3: fold that heading level) |
 | Cmd/Ctrl + Shift + Enter | comfy mode |
 
 ## comfy mode

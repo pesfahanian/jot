@@ -25,6 +25,12 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 | **17: AI mode** ✓ (built 2026-10-20, branch `phase-17`; prompts tested against a stubbed provider only — live tuning with a real key still open) | The mode and its transition; chat with local per-document history (deleted with the document, kept through undo; in the zip — lean yes); AI notes queued and sent Claude Design style, personal notes by switch; a proposals prompt (edits anchored like review flags) and one results screen for every run, the style review folded in, with the review / diff switch (as decided / all accepted); full translation to a new side-by-side document | 14b, 16 (notes); prompt work: proposals and translation (Farsi ↔ English), token budgets for document + history |
 | **Later** | ~~Telemetry~~ done 2026-11-16 (Cloudflare Web Analytics, polish round 3); premium tier (own big decision — needs a backend; its AI premise went with the AI suite on 2026-11-15); Jot's own autocomplete | — |
 
+## Round 8: folding, annotating from the rendered view, keys, spelling (owner, 2026-12-19; branch `round-8`)
+
+- **Key check page (dev only):** `/?specimen=keys` lists every default shortcut, app and editor, and ticks each one the browser delivers to the page, with a copyable report. For finding the keys Firefox and Safari keep (the owner saw ⌘⇧I fail in Firefox).
+- **Sections fold in the editor.** Headings only (lang-markdown's parser would also fold paragraphs, code and tables). An arrow in the margin left of the heading text (in the line's own padding, so nothing moves) shows on hover and stays while folded. ⌘K ⌘0 folds all, ⌘K ⌘J unfolds all, and ⌘K then 1–3 folds that heading level: ⌘K still opens the palette at once, and the very next key closes it and folds. The digit works with or without ⌘, since browsers keep ⌘1–⌘9 for tabs. Palette: fold all / unfold all / fold level 1–3. Folds live with the open editor, gone on reload, separate from the rendered view's (owner).
+- **The palette hands focus back** to the focused pane's editor when it closes. Esc used to leave focus on the page, so typing went nowhere.
+
 ## Round 7: features (owner, 2026-12-09; branch `round-7`)
 
 - **The sidebar toggle sits before the wordmark**, laid out exactly as it starts the first pane's tab strip while the sidebar is hidden, so toggle and wordmark stay on the same pixels when it hides or comes back.

@@ -25,6 +25,7 @@ import { spellingCompartment, spellingFor } from './spelling'
 import { pageBreaksExtension } from './pageBreaks'
 import { placeFor, rememberPlace, topLine } from './viewPlace'
 import { cutEmptyLastLine, declineFileDrops, wrapSelection, editorKeymap } from './keymap'
+import { sectionFolding } from './folding'
 import { macroCompletion } from './macros'
 import { getSession } from './sessions'
 import { codeBlockGround, jotEditorTheme } from './theme'
@@ -112,6 +113,8 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
           closeBrackets(),
           // A backslash at a line's start offers the macros (lib/macros.ts).
           macroCompletion,
+          // Sections fold by their headings (folding.ts).
+          sectionFolding,
           highlightSelectionMatches(),
           search({ top: true }),
           // GFM markdown, with fenced code parsed in its own language

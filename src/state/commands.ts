@@ -12,6 +12,7 @@ import { useOverlays } from './overlays'
 import { docIdOf, isDiffTab } from './layout'
 import { nextTheme } from './theme'
 import { useUi } from './ui'
+import { foldTarget } from './folding'
 import { focusedPane, useWorkspace } from './workspace'
 
 // Every app action as a command (round 4): one list the command palette
@@ -97,6 +98,12 @@ export const COMMANDS: Command[] = [
   { id: 'underline', title: 'underline', keys: ['Mod-Shift-u'], run: () => underlineSelection(), enabled: () => hasSelection() },
   { id: 'addNote', title: 'add note', keys: ['Mod-Alt-m'], run: () => addNote(), enabled: () => hasSelection() },
   { id: 'translate', title: 'translate', keys: ['Mod-Alt-t'], run: () => translateSelection(), enabled: () => hasSelection() },
+  // Sections fold by their headings (round 8), in the editor or the
+  // rendered view, whichever the focused pane shows. Also ⌘K ⌘0, ⌘K ⌘J and
+  // ⌘K then 1–3 (Shell), as in VSCode.
+  { id: 'foldAll', title: 'fold all sections', keys: [], run: () => foldTarget()?.foldAll(), enabled: (c) => c.hasDocument },
+  { id: 'unfoldAll', title: 'unfold all sections', keys: [], run: () => foldTarget()?.unfoldAll(), enabled: (c) => c.hasDocument },
+  ...[1, 2, 3].map((n) => ({ id: `foldLevel${n}`, title: `fold level ${n} (${'#'.repeat(n)} sections)`, keys: [] as string[], run: () => foldTarget()?.foldLevel(n), enabled: (c: CommandContext) => c.hasDocument })),
   { id: 'notes', title: 'notes in this document', keys: [], run: () => useOverlays.getState().set({ notesList: true }), enabled: (c) => c.hasDocument },
   {
     id: 'comfyMode',

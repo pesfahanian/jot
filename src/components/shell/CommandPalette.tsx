@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils'
 import { COMMANDS, commandById, commandContext, keysOf, recentCommands, runCommand, type Command } from '@/state/commands'
 import { useDocuments, useNow } from '@/state/hooks'
 import { useUi } from '@/state/ui'
-import { useWorkspace } from '@/state/workspace'
+import { focusedPane, useWorkspace } from '@/state/workspace'
+import { activeEditor } from '@/editor/annotations'
 import { TagMark } from './TagMark'
 
 // The command palette (round 4, frame 4): ⌘K. 560 wide, 80px below the top
@@ -36,6 +37,27 @@ function Marked({ text, range }: { text: string; range: [number, number] | null 
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen)
   const setOpen = useUi((s) => s.setPalette)
+  // Closed, the palette hands focus back to the focused pane's editor
+  // (round 8: it was left on the page, so typing after Esc or a ⌘K chord
+  // went nowhere) — once it has gone, and only if nothing took focus or
+  // opened in its place (settings, a card, a name field).
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true
+      return
+    }
+    if (!wasOpen.current) return
+    wasOpen.current = false
+    let frames = 0
+    const settle = () => {
+      if (document.querySelector('.jot-palette') && frames++ < 60) return void requestAnimationFrame(settle)
+      if (document.activeElement !== document.body || document.querySelector('[role="dialog"]')) return
+      const ed = activeEditor()
+      if (ed && focusedPane(useWorkspace.getState())?.active === ed.documentId) ed.view.focus()
+    }
+    requestAnimationFrame(settle)
+  }, [open])
   return (
     <D.Root open={open} onOpenChange={setOpen}>
       <D.Portal>
