@@ -57,7 +57,7 @@ def greet(name):
     return f"hello, {name}"
 ` + '```' + String.raw`
 
-Sections fold by their headings: hover a heading and click the arrow at its left.
+Sections fold by their headings, in the editor and the rendered view (each on its own): hover a heading and click the arrow at its start.
 
 | shortcut | does |
 |---|---|

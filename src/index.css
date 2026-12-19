@@ -444,6 +444,25 @@
     /* Dots and tails below the line need the room. */
     .jot-rendered [dir="rtl"] { line-height: 1.8; }
     .jot-rendered :is(h1, h2, h3, h4, h5, h6)[dir="rtl"] { letter-spacing: 0; line-height: 1.5; }
+    /* Folding a section (round 8): an arrow in the margin at the heading's
+       start, on hover and while folded; "…" after a folded heading. As in
+       the editor (editor/folding.ts). */
+    .jot-rendered :is(h1, h2, h3, h4, h5, h6) { position: relative; }
+    .jot-rendered .jot-fold {
+        position: absolute; inset-inline-start: -18px; top: 0; height: 1lh; width: 14px;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: var(--ink-tertiary); opacity: 0; cursor: pointer;
+    }
+    .jot-rendered :is(h1, h2, h3, h4, h5, h6):hover > .jot-fold, .jot-rendered .jot-fold.jot-folded, .jot-rendered .jot-fold:focus-visible { opacity: 1; }
+    .jot-rendered .jot-fold:hover { color: var(--foreground); }
+    .jot-rendered .jot-fold.jot-folded svg { transform: rotate(-90deg); }
+    .jot-rendered [dir="rtl"] .jot-fold.jot-folded svg, .jot-rendered .jot-fold.jot-folded:dir(rtl) svg { transform: rotate(90deg); }
+    .jot-rendered .jot-fold-more {
+        margin-inline-start: 8px; padding: 0 5px; vertical-align: middle;
+        border: 1px solid var(--border-strong); border-radius: 4px;
+        font: 400 11px/1.4 var(--font-sans); letter-spacing: 0; color: var(--ink-tertiary); cursor: pointer;
+    }
+    .jot-rendered .jot-fold-more:hover { color: var(--foreground); }
     /* Emphasis by the script of the run: Farsi upright and bolder. */
     .jot-rendered em .jot-fa { font-style: normal; font-weight: 600; }
     .jot-rendered strong .jot-fa { font-style: normal; font-weight: 800; }

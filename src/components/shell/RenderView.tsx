@@ -1,7 +1,9 @@
 import type { EditorView } from '@codemirror/view'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { pageLabels } from '@/lib/pageBreaks'
+import { foldable, headingsOf, shownBlocks, type BlockHeading } from '@/lib/renderFolds'
+import { offerRenderedFolds } from '@/state/folding'
 import { usePageBreaks, watchPageBreaks } from '@/state/pageBreaks'
 import { followContent, openContent, viewsOf } from '@/editor/sessions'
 import { placeFor, rememberPlace, topLine } from '@/editor/viewPlace'
@@ -67,9 +69,24 @@ function addCopyButtons(root: HTMLElement) {
   }
 }
 
-export function RenderView({ doc }: { doc: JotDocument }) {
+export function RenderView({ doc, paneId }: { doc: JotDocument; paneId: string }) {
   const [blocks, setBlocks] = useState<RenderedBlock[] | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  // Folded sections (round 8): by heading key (lib/renderFolds.ts), kept
+  // while this view is open, apart from the editor's.
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set())
+  const heads = useMemo(() => headingsOf(blocks ?? []), [blocks])
+  const shown = useMemo(() => shownBlocks(heads, folded), [heads, folded])
+  useEffect(() => {
+    const keys = (level?: number) => heads.flatMap((h, i) => (h && foldable(heads, i) && (level === undefined || h.level === level) ? [h.key] : []))
+    return offerRenderedFolds(paneId, {
+      foldAll: () => setFolded(new Set(keys())),
+      unfoldAll: () => setFolded(new Set()),
+      // Level N's sections fold; the levels above it open.
+      foldLevel: (n) => setFolded((f) => new Set([...[...f].filter((k) => Number(k.split(':')[0]) > n), ...keys(n)])),
+    })
+  }, [paneId, heads])
+  useFoldButtons(scroller, blocks, heads, folded)
 
   // Live text: every keystroke in any editor of this document, rendered
   // after a short pause; the stored text covers a document no editor holds.
@@ -141,15 +158,66 @@ export function RenderView({ doc }: { doc: JotDocument }) {
 
   return (
     // Full pane width, as VSCode's preview (owner) — no measure cap.
-    <div ref={scroller} className="relative min-h-0 flex-auto overflow-y-auto px-7 py-6">
+    <div
+      ref={scroller}
+      className="relative min-h-0 flex-auto overflow-y-auto px-7 py-6"
+      onClick={(e) => {
+        const key = (e.target as Element).closest<HTMLElement>('[data-fold-key]')?.dataset.foldKey
+        if (!key) return
+        setFolded((f) => {
+          const next = new Set(f)
+          if (!next.delete(key)) next.add(key)
+          return next
+        })
+      }}
+    >
       <div className={cn('jot-rendered', (settings?.centerTables ?? true) && 'jot-center-tables', (settings?.renderColors ?? true) && 'jot-colors')}>
-        {blocks?.map((b) => (
-          <div key={`${b.line}:${b.html.length}`} data-line={b.line} data-page-start={pageAt.get(b.line)} dangerouslySetInnerHTML={{ __html: b.html }} />
-        ))}
+        {blocks?.map((b, i) =>
+          shown[i] ? <div key={`${b.line}:${b.html.length}`} data-line={b.line} data-page-start={pageAt.get(b.line)} dangerouslySetInnerHTML={{ __html: b.html }} /> : null,
+        )}
         {blocks?.length === 0 && <p className="text-muted-foreground">Nothing to render yet.</p>}
       </div>
     </div>
   )
+}
+
+// The fold arrow on each heading that has a section, and "…" after a
+// folded one — put into the rendered headings after each render, as the
+// copy buttons are, so the PDF never has them. Inside the heading, absolutely
+// placed in the margin at its start (right, in a right-to-left heading).
+const FOLD_ICON = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.5 3.75 5 6.25 7.5 3.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+function useFoldButtons(scroller: React.RefObject<HTMLDivElement | null>, blocks: RenderedBlock[] | null, heads: (BlockHeading | null)[], folded: ReadonlySet<string>) {
+  useEffect(() => {
+    const box = scroller.current
+    if (!box || !blocks) return
+    for (const el of box.querySelectorAll<HTMLElement>('[data-line]')) {
+      const i = blocks.findIndex((b) => b.line === Number(el.dataset.line))
+      const h = heads[i]
+      const heading = el.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6')
+      if (!heading) continue
+      heading.querySelectorAll('.jot-fold, .jot-fold-more').forEach((n) => n.remove())
+      if (!h || !foldable(heads, i)) continue
+      const isFolded = folded.has(h.key)
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = `jot-fold${isFolded ? ' jot-folded' : ''}`
+      button.dataset.foldKey = h.key
+      button.title = isFolded ? 'unfold' : 'fold'
+      button.setAttribute('aria-label', isFolded ? 'unfold section' : 'fold section')
+      button.setAttribute('aria-expanded', String(!isFolded))
+      button.innerHTML = FOLD_ICON
+      heading.append(button)
+      if (isFolded) {
+        const more = document.createElement('button')
+        more.type = 'button'
+        more.className = 'jot-fold-more'
+        more.dataset.foldKey = h.key
+        more.title = 'unfold'
+        more.textContent = '…'
+        heading.append(more)
+      }
+    }
+  }, [scroller, blocks, heads, folded])
 }
 
 // ── Scroll sync ────────────────────────────────────────────────────────────
