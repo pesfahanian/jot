@@ -75,9 +75,13 @@ export function isCommandKey(k: string): boolean {
 // Keys the browser keeps for itself: a page can't have them, so binding one
 // would fail silently. The shortcut editor flags them instead.
 const RESERVED = ['Mod-n', 'Mod-t', 'Mod-w', 'Mod-q', 'Mod-Shift-n', 'Mod-Shift-t', 'Mod-Shift-w', ...(isMac ? ['Mod-m', 'Mod-h', 'Mod-Alt-h', 'Mod-`', 'Mod-Alt-Shift-escape'] : ['Mod-Shift-q', 'Mod-pageup', 'Mod-pagedown'])].map(normKey)
+// Firefox keeps ⌘⇧P / Ctrl+Shift+P for a private window (round 8, found
+// with /?specimen=keys); other browsers let the page have it.
+const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent)
+const RESERVED_HERE = isFirefox ? [normKey('Mod-Shift-p')] : []
 export function browserOwns(k: string): boolean {
   const n = normKey(k)
-  return RESERVED.includes(n) || /^Mod-[1-9]$/.test(n)
+  return RESERVED.includes(n) || RESERVED_HERE.includes(n) || /^Mod-[1-9]$/.test(n)
 }
 
 // The editor's own bindings (the vscode keymap, CodeMirror's names), to
