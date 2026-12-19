@@ -240,7 +240,9 @@ export async function renderBlocks(md: string, opts: RenderOptions = {}): Promis
   const open = (i: number) => {
     const ids = marked!.pieces[i]?.ids ?? []
     const cls = ids.map((id) => byId.get(id)).map((a) => (a?.kind === 'highlight' ? `jot-hl jot-hl-${a.color ?? 1}` : a?.kind === 'underline' ? 'jot-ul' : 'jot-note'))
-    return `<span class="${[...new Set(cls)].join(' ')}">`
+    // A note's id, so the rendered view opens it on a click.
+    const note = ids.find((id) => byId.get(id)?.kind === 'note')
+    return `<span class="${[...new Set(cls)].join(' ')}"${note ? ` data-note="${note}"` : ''}>`
   }
   const call = (i: number) => (notes[i] ? `<span class="jot-footnote">${escape(notes[i].body!.trim())}</span>` : '')
   const finish = (html: string) => (marked ? unmarkHtml(html, open, call) : html)

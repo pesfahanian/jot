@@ -4,12 +4,28 @@ import { directionOf } from '@/lib/direction'
 import { isRtlLanguage } from '@/lib/translate'
 import { useAnnotations } from './annotations'
 import { useOverlays, type Anchor } from './overlays'
+import { renderedSelection } from './renderedSelection'
+import type { EditorView } from '@codemirror/view'
 
 // What the right-click menu and its keys do to the selection (Phase 16).
 // A highlight or underline over text already wholly marked that way takes
 // it off instead, so the same row (or key) toggles.
 
-function selection() {
+// The selection: the right-click menu's, if it was opened in the rendered
+// view; else one in a rendered view (round 8); else the editor's.
+interface Selected {
+  documentId: string
+  from: number
+  to: number
+  text: string
+  view?: EditorView
+  anchor?: Anchor
+}
+function selection(): Selected | null {
+  const menu = useOverlays.getState().menu
+  if (menu?.rendered) return { documentId: menu.documentId, from: menu.from, to: menu.to, text: menu.rendered.text, anchor: menu.rendered.anchor }
+  const rendered = renderedSelection()
+  if (rendered) return rendered
   const ed = activeEditor()
   if (!ed) return null
   const { from, to } = ed.view.state.selection.main
@@ -48,7 +64,8 @@ export function underlineSelection() {
 }
 
 // Where a stretch of the editor is on the page, for a popover under it.
-function anchorFor(from: number, to: number): Anchor | null {
+function anchorFor({ from, to, anchor }: Selected): Anchor | null {
+  if (anchor) return anchor
   const ed = activeEditor()
   if (!ed) return null
   const a = ed.view.coordsAtPos(from)
@@ -65,16 +82,17 @@ export function addNote() {
   const now = Date.now()
   const id = crypto.randomUUID()
   useAnnotations.getState().set(s.documentId, [...listOf(s.documentId), { id, documentId: s.documentId, kind: 'note', from: s.from, to: s.to, quote: s.text.slice(s.from, s.to), body: '', createdAt: now, updatedAt: now }])
-  const anchor = anchorFor(s.from, s.to)
+  const anchor = anchorFor(s)
   // Collapse the selection so the new note's underline shows at once.
-  s.view.dispatch({ selection: { anchor: s.to } })
-  if (anchor) useOverlays.getState().set({ menu: null, note: { documentId: s.documentId, id, anchor, editing: true, fresh: true } })
+  if (s.view) s.view.dispatch({ selection: { anchor: s.to } })
+  else window.getSelection()?.collapseToEnd()
+  if (anchor) useOverlays.getState().set({ menu: null, note: { documentId: s.documentId, id, anchor, editing: true, fresh: true, rendered: !s.view } })
 }
 
 export function translateSelection() {
   const s = selection()
   if (!s) return
-  const anchor = anchorFor(s.from, s.to)
+  const anchor = anchorFor(s)
   if (anchor) useOverlays.getState().set({ menu: null, translate: { documentId: s.documentId, from: s.from, to: s.to, text: s.text.slice(s.from, s.to), anchor } })
 }
 

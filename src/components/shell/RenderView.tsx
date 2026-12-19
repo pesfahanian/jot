@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { pageLabels } from '@/lib/pageBreaks'
 import { foldable, headingsOf, shownBlocks, type BlockHeading } from '@/lib/renderFolds'
 import { offerRenderedFolds } from '@/state/folding'
+import { offerRenderedText, renderedSelection } from '@/state/renderedSelection'
+import { useOverlays } from '@/state/overlays'
+import { anchorOf } from '@/editor/annotations'
 import { usePageBreaks, watchPageBreaks } from '@/state/pageBreaks'
 import { followContent, openContent, viewsOf } from '@/editor/sessions'
 import { placeFor, rememberPlace, topLine } from '@/editor/viewPlace'
@@ -72,6 +75,14 @@ function addCopyButtons(root: HTMLElement) {
 export function RenderView({ doc, paneId }: { doc: JotDocument; paneId: string }) {
   const [blocks, setBlocks] = useState<RenderedBlock[] | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  // The text the blocks on screen came from, and the blocks — for mapping a
+  // selection here back to the source (state/renderedSelection.ts).
+  const rendered = useRef<{ text: string; blocks: RenderedBlock[] } | null>(null)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    return offerRenderedText(el, { documentId: doc.id, text: () => rendered.current?.text ?? null, lines: () => rendered.current?.blocks.map((b) => b.line) ?? [] })
+  }, [doc.id])
   // Folded sections (round 8): by heading key (lib/renderFolds.ts), kept
   // while this view is open, apart from the editor's.
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set())
@@ -99,7 +110,12 @@ export function RenderView({ doc, paneId }: { doc: JotDocument; paneId: string }
     const render = () => {
       const n = ++latest
       const annotations = useAnnotations.getState().byDoc[doc.id] ?? []
-      void renderBlocks(text, { theme: theme(), dir: doc.dir ?? 'auto', annotations }).then((b) => n === latest && setBlocks(b))
+      const from = text
+      void renderBlocks(from, { theme: theme(), dir: doc.dir ?? 'auto', annotations }).then((b) => {
+        if (n !== latest) return
+        rendered.current = { text: from, blocks: b }
+        setBlocks(b)
+      })
     }
     render()
     // Highlights, underlines and notes show here too, and redraw as they
@@ -161,7 +177,22 @@ export function RenderView({ doc, paneId }: { doc: JotDocument; paneId: string }
     <div
       ref={scroller}
       className="relative min-h-0 flex-auto overflow-y-auto px-7 py-6"
+      data-rendered-doc={doc.id}
+      // Annotating from here (round 8): Jot's right-click menu over a
+      // selection, as in the editor; a click on a note reads it.
+      onContextMenu={(e) => {
+        const s = renderedSelection()
+        const range = window.getSelection()?.getRangeAt(0)
+        if (!s || !range || ![...range.getClientRects()].some((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)) return
+        e.preventDefault()
+        useOverlays.getState().set({ menu: { documentId: s.documentId, from: s.from, to: s.to, x: e.clientX, y: e.clientY, rendered: { text: s.text, shown: s.shown, anchor: s.anchor } }, note: null })
+      }}
       onClick={(e) => {
+        const note = (e.target as Element).closest<HTMLElement>('.jot-note[data-note]')
+        if (note && window.getSelection()?.isCollapsed !== false) {
+          useOverlays.getState().set({ note: { documentId: doc.id, id: note.dataset.note!, anchor: anchorOf(note), editing: false, rendered: true }, menu: null })
+          return
+        }
         const key = (e.target as Element).closest<HTMLElement>('[data-fold-key]')?.dataset.foldKey
         if (!key) return
         setFolded((f) => {

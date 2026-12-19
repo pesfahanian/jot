@@ -94,7 +94,7 @@ Select some text and right-click it for Jot's own menu:
 - Cmd/Ctrl + Z undoes a highlight, an underline, or adding or deleting a note, in order with your typing; Cmd/Ctrl + Shift + Z (or Y) brings it back.
 - **translate** shows the selection in another language, through Google Translate with your own key (settings → translation). Farsi goes into English and anything else into Farsi, unless you set other languages there; the popover can change both for one translation. No AI is involved, and replacing your text is a separate click.
 
-Highlights and notes show in the rendered view too. In a PDF they print if you ask (the PDF card's **annotations** row), with notes as footnotes. Markdown export can keep them as ==highlights== and footnotes.
+Highlights and notes show in the rendered view too, and you can make them there: select rendered text and right-click it, or use the same keys. Click a note there to read it. In a PDF they print if you ask (the PDF card's **annotations** row), with notes as footnotes. Markdown export can keep them as ==highlights== and footnotes.
 
 Turn on **spelling suggestions** in settings, and clear typos (teh, recieve, definately) are highlighted in red. Click one to take the best guess, or right-click it for the next guesses or to ignore that word; **fix** in the status bar takes every guess Jot is sure of. Nothing changes until you click, and a real word is never marked. Ignored words gather in **your words** (settings → editor), where you can add your own in bulk.
 
