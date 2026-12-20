@@ -82,6 +82,15 @@ describe('spelling hard cases', () => {
     expect(suggestionFor(small, 'debounce', '')).toEqual({ fixes: ['denounce'], sure: false })
     expect(suggestionFor(small, 'denoucne', '')).toEqual({ fixes: ['denounce'], sure: true })
   })
+  it('is never sure of a fix for a regular form of a known verb', () => {
+    // "formatter" beside "formatted" and "formatting" was "fixed" to "formatted".
+    const words = new Set(['format', 'formatted', 'formatting'])
+    const small = { correct: (w: string) => words.has(w), suggest: () => ['formatted'] }
+    expect(suggestionFor(small, 'formatter', '')).toEqual({ fixes: ['formatted'], sure: false })
+    // A misspelled ending has no such family: "formating" isn't known.
+    expect(suggestionFor(small, 'formated', '')).toEqual({ fixes: ['formatted'], sure: true })
+    for (const w of ['occured', 'begining', 'prefered', 'noticable', 'managable']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(true)
+  })
   it('knows plurals and modern words the SCOWL lists lacked', () => {
     for (const w of ['durations', 'dialogs', 'workspaces', 'backend', 'debounce', 'minimap', 'roadmap', 'tooltip', 'memoised']) expect(suggestionFor(spell, w, ''), w).toBeNull()
   })

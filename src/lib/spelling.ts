@@ -203,7 +203,23 @@ function rivalled(word: string, best: string, scored: { s: string }[], lang: Spe
 // "resumable" and "minimap", and the typos are far commoner; the
 // dictionary's added words (scripts/en-extra.txt) cover the coinages.
 const PREFIXES = ['un', 're', 'pre', 'de', 'non', 'mini', 'micro', 'multi', 'sub', 'super', 'over', 'under', 'auto', 'co', 'inter', 'anti', 'dis', 'post', 'meta', 'out']
-const coinage = (spell: Speller, word: string) => PREFIXES.some((p) => word.startsWith(p) && word.length - p.length >= 5 && spell.correct(word.slice(p.length)))
+// A stem the dictionary knows with two other of the endings verbs take, one
+// of them -ed or -ing ("formatter" beside "formatted" and "formatting",
+// "memoization" beside "memoized" and "memoizing"): a regular word the lists
+// lack, not a slip (spelling hammer: "fix" turned "formatter" into
+// "formatted"). A misspelled ending isn't regular this way: "stoped" has no
+// "stoping", "occured" no "occuring"; nor is a soft c or g before -able
+// ("noticable", "managable": the e stays).
+const ENDINGS = [['ed'], ['ing', 'ings'], ['er', 'ers'], ['able'], ['ation', 'ations']]
+const regular = (spell: Speller, word: string) =>
+  ENDINGS.flat().some((e) => {
+    if (!word.endsWith(e)) return false
+    const stem = word.slice(0, -e.length)
+    if (stem.length < 4 || (e[0] === 'a' && /[cg]$/.test(stem))) return false
+    const others = ENDINGS.filter((f) => !f.includes(e) && f.some((o) => spell.correct(stem + o)))
+    return others.length >= 2 && others.some((f) => f[0] === 'ed' || f[0] === 'ing')
+  })
+const coinage = (spell: Speller, word: string) => PREFIXES.some((p) => word.startsWith(p) && word.length - p.length >= 5 && spell.correct(word.slice(p.length))) || regular(spell, word)
 
 function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
   const shape = shapeOf(lang)
