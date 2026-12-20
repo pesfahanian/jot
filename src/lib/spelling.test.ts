@@ -82,6 +82,11 @@ describe('spelling hard cases', () => {
     expect(suggestionFor(small, 'debounce', '')).toEqual({ fixes: ['denounce'], sure: false })
     expect(suggestionFor(small, 'denoucne', '')).toEqual({ fixes: ['denounce'], sure: true })
   })
+  it('checks a word with an apostrophe, in the apostrophe typed', () => {
+    expect(["does'nt", 'would’nt', "freind's", 'freind’s'].map((w) => fixFor(spell, w))).toEqual(["doesn't", 'wouldn’t', "friend's", 'friend’s'])
+    for (const w of ["doesn't", 'doesn’t', "y'all", "o'clock", "rock'n'roll", "y'know", "where'd", "children's"]) expect(suggestionFor(spell, w, ''), w).toBeNull()
+    expect(suggestionFor(spell, "Does'nt", '')?.fixes[0]).toBe("Doesn't")
+  })
   it('ranks a contraction as common as its word', () => {
     expect(['theres', 'arent', 'itll', 'aint', 'ive'].map((w) => fixFor(spell, w))).toEqual(["there's", "aren't", "it'll", "ain't", "I've"])
     for (const w of ['theres', 'arent', 'youre']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(true)

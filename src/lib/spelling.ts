@@ -164,16 +164,17 @@ const SHOWN = 4
 // document repeats its words.
 const memo = new WeakMap<object, Map<string, Suggestion | null>>()
 
-// What a word may look like in each language: English exactly as it always
-// was (plain a–z, an apostrophe inside a fix); other Latin languages with
-// their accented letters; Arabic script with its marks and the ZWNJ.
+// What a word may look like in each language: English in plain a–z, with
+// apostrophes (straight or curly) since the spelling hammer; other Latin
+// languages with their accented letters; Arabic script with its marks and
+// the ZWNJ.
 interface Shape {
   lower: RegExp
   fix: RegExp
   capital: RegExp
 }
 const SHAPES: Record<'en' | 'latin' | 'arabic', Shape> = {
-  en: { lower: /^[a-z]+$/, fix: /^[A-Za-z]+(?:'[A-Za-z]+)?$/, capital: /^[A-Z][a-z]+$/ },
+  en: { lower: /^[a-z]+(?:['’][a-z]+)*$/, fix: /^[A-Za-z]+(?:'[A-Za-z]+)?$/, capital: /^[A-Z](?:[a-z]+(?:['’][a-z]+)*|(?:['’][a-z]+)+)$/ },
   latin: { lower: /^\p{Ll}+$/u, fix: /^[\p{L}]+(?:['’-][\p{L}]+)*$/u, capital: /^\p{Lu}\p{Ll}+$/u },
   arabic: { lower: /^[\p{Script=Arabic}\p{M}\u200c]+$/u, fix: /^[\p{Script=Arabic}\p{M}\u200c]+$/u, capital: /(?!)/ },
 }
@@ -236,9 +237,41 @@ const regular = (spell: Speller, word: string) =>
   })
 const coinage = (spell: Speller, word: string) => PREFIXES.some((p) => word.startsWith(p) && word.length - p.length >= 5 && spell.correct(word.slice(p.length))) || regular(spell, word)
 
+// A word with an apostrophe, in English (spelling hammer: before, any such
+// word went unchecked, so "does'nt", "would'nt", "freind's" were never
+// marked). Checked with a straight apostrophe, fixed in the one typed. A
+// possessive is its word's: "freind's" → "friend's", a name's ("nspell's")
+// marked as the name would be. Anything else only for a small slip — the
+// apostrophe in the wrong place ("does'nt" → "doesn't"), a letter — so
+// "y'know" and "c'mon" are left alone, as is a known word's contraction
+// the dictionary lacks ("where'd").
+function apostrophe(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
+  const straight = word.replace(/’/g, "'")
+  // A known word's contraction the dictionary lacks ("where'd") is fine.
+  const contracted = /^([a-z]+)'(?:d|ll|re|ve|m)$/.exec(straight)
+  if (spell.correct(straight) || (contracted && spell.correct(contracted[1]))) return null
+  const typed = (f: string) => (word.includes('’') ? f.replace(/'/g, '’') : f)
+  const own = /^([a-z]+)'s$/.exec(straight)
+  if (own) {
+    const found = suggestionsFor(spell, own[1], lang)
+    if (!found) return null
+    const fixes = found.fixes.filter((f) => !f.includes("'") && spell.correct(`${f}'s`))
+    return fixes.length ? { fixes: fixes.map((f) => typed(`${f}'s`)), sure: found.sure && fixes.length === found.fixes.length } : null
+  }
+  const found = ranked(spell, straight, lang)
+  if (!found || slipCost(straight, found.fixes[0], lang) >= 1) return null
+  return { fixes: found.fixes.map(typed), sure: found.sure }
+}
+
 function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
   const shape = shapeOf(lang)
   if ([...word].length < 3 || !shape.lower.test(word) || (lang.code === 'en' && NEVER.has(word)) || spell.correct(word)) return null
+  if (lang.code === 'en' && /['’]/.test(word)) return apostrophe(spell, word, lang)
+  return ranked(spell, word, lang)
+}
+
+function ranked(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
+  const shape = shapeOf(lang)
   // How common a word is counts for English only (the one frequency list).
   const rare = lang.code === 'en' ? rarity : () => 0
   // Outside English, a word typed in small letters isn't offered in capitals (Strasse → STRASSE).
