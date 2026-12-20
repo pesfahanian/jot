@@ -87,6 +87,11 @@ describe('spelling hard cases', () => {
     for (const w of ["doesn't", 'doesn’t', "y'all", "o'clock", "rock'n'roll", "y'know", "where'd", "children's"]) expect(suggestionFor(spell, w, ''), w).toBeNull()
     expect(suggestionFor(spell, "Does'nt", '')?.fixes[0]).toBe("Doesn't")
   })
+  it('takes one vowel for another as a near slip, but never a sure one alone', () => {
+    // "humerous" was surely "numerous" (a neighbouring key) over "humorous".
+    expect(suggestionFor(spell, 'humerous', '')).toMatchObject({ fixes: ['numerous', 'humorous', 'humerus'], sure: false })
+    expect(['visable', 'seperate', 'definately', 'independant'].map((w) => fixFor(spell, w))).toEqual(['visible', 'separate', 'definitely', 'independent'])
+  })
   it('ranks a contraction as common as its word', () => {
     expect(['theres', 'arent', 'itll', 'aint', 'ive'].map((w) => fixFor(spell, w))).toEqual(["there's", "aren't", "it'll", "ain't", "I've"])
     for (const w of ['theres', 'arent', 'youre']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(true)

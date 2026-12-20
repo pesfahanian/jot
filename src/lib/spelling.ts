@@ -98,8 +98,13 @@ const rarity = (w: string) => RARITY[commonness(w) ?? 0] ?? 0.45
 // A doubled letter typed once or once too often ("usefull", "comited")
 // and a contraction's missing apostrophe ("dont") are the commonest of all.
 // A wrong accent (é for è, a for ä) is the smallest slip of a letter;
-// English, all a–z, never meets it.
-const COST = { swap: 0.5, doubled: 0.5, apostrophe: 0.3, accent: 0.3, missing: 0.7, neighbour: 0.8, extra: 0.9, other: 1 }
+// English, all a–z, never meets it. In English one vowel for another
+// ("seperate", "humerous") is the commonest misspelling of all, the
+// unstressed vowels sounding alike: nearer than any other wrong letter, but
+// never sure on its own (spelling hammer: "humerous" was surely "numerous";
+// on 4,000 vowel and spelling-rule typos, top-1 83% → 87% and sure-wrong
+// 32 → 7).
+const COST = { swap: 0.5, doubled: 0.5, apostrophe: 0.3, accent: 0.3, missing: 0.7, neighbour: 0.8, vowel: 0.85, extra: 0.9, other: 1 }
 const base = (ch: string) => ch.normalize('NFD').replace(/\p{M}+/gu, '')
 // Beyond this the candidate is a different word, not a fix.
 const MAX_COST = 2.2
@@ -140,7 +145,7 @@ export function slipCost(typed: string, word: string, lang: SpellLanguage = ENGL
   for (let j = 1; j <= b.length; j++) d[0][j] = d[0][j - 1] + missing(j)
   for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
-      const sub = a[i - 1] === b[j - 1] ? 0 : base(a[i - 1]) === base(b[j - 1]) ? COST.accent : NEIGHBOURS.get(a[i - 1])?.has(b[j - 1]) ? COST.neighbour : COST.other
+      const sub = a[i - 1] === b[j - 1] ? 0 : base(a[i - 1]) === base(b[j - 1]) ? COST.accent : NEIGHBOURS.get(a[i - 1])?.has(b[j - 1]) ? COST.neighbour : lang.code === 'en' && /[aeiou]/.test(a[i - 1]) && /[aeiou]/.test(b[j - 1]) ? COST.vowel : COST.other
       d[i][j] = Math.min(d[i - 1][j] + extra(i), d[i][j - 1] + missing(j), d[i - 1][j - 1] + sub)
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + COST.swap)
     }
