@@ -51,6 +51,9 @@ export interface Settings {
   // Animations (round 4, motion spec); on unless turned off. The system's
   // reduced-motion request turns them off regardless.
   animations?: boolean
+  // Small previews of images under their lines in the editor (owner, round
+  // 8); on unless turned off.
+  imagePreviews?: boolean
   // Tables narrower than the page centred in the rendered view and the PDF
   // (owner, 2026-10-31); on unless turned off. (Headings: \center, since
   // 2026-11-27.)
@@ -160,12 +163,24 @@ export interface Annotation {
   updatedAt: number
 }
 
+// An image pasted or dropped into a document (owner, round 8): kept here,
+// never in the markdown, which refers to it as ![alt](img:<id>). The id is
+// the start of the image's SHA-256, so the same image stored twice — pasted
+// again, or a backup restored twice — is one record (lib/images.ts).
+export interface StoredImage {
+  id: string
+  type: string
+  data: Blob
+  createdAt: number
+}
+
 export const db = new Dexie('jot') as Dexie & {
   documents: EntityTable<JotDocument, 'id'>
   settings: EntityTable<Settings, 'id'>
   workspace: EntityTable<Workspace, 'id'>
   comparisons: EntityTable<Comparison, 'id'>
   annotations: EntityTable<Annotation, 'id'>
+  images: EntityTable<StoredImage, 'id'>
 }
 
 db.version(1).stores({
@@ -209,3 +224,8 @@ db.version(7)
       delete s.models
     })
   })
+
+// Pasted and dropped images (round 8).
+db.version(8).stores({
+  images: 'id',
+})

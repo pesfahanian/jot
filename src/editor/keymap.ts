@@ -83,6 +83,8 @@ export const editorKeymap: readonly KeyBinding[] = [...listContinuation, ...with
 // inserts them, which put a whole dropped file into the open document as
 // well (owner, 2026-12-06). Claimed here so CodeMirror leaves them alone;
 // the drop still bubbles up to the import. Dragging text is untouched.
+// Image files are the exception: they go into the text where they're
+// dropped (editor/images.ts, ahead of this).
 export const declineFileDrops = EditorView.domEventHandlers({
   drop: (event) => !!event.dataTransfer?.types.includes('Files'),
 })

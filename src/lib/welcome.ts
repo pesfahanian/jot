@@ -57,6 +57,8 @@ def greet(name):
     return f"hello, {name}"
 ` + '```' + String.raw`
 
+Sections fold by their headings, in the editor and the rendered view (each on its own): hover a heading and click the arrow at its start.
+
 | shortcut | does |
 |---|---|
 | Cmd/Ctrl + Shift + V | rendered view |
@@ -64,6 +66,7 @@ def greet(name):
 | Cmd/Ctrl + F | find and replace |
 | Cmd/Ctrl + K | the command palette: every command, and any document by name |
 | Cmd/Ctrl + B | hide or show the sidebar |
+| Cmd/Ctrl + K, then Cmd/Ctrl + 0 / J | fold / unfold every section (Cmd/Ctrl + K, then 1–3: fold that heading level) |
 | Cmd/Ctrl + Shift + Enter | comfy mode |
 
 ## comfy mode
@@ -79,7 +82,7 @@ The armchair at the top right of a document (or Cmd/Ctrl + Shift + Enter) leaves
 - Double-click a tab to close it; the document stays in the sidebar. Drag tabs to reorder them, or onto another pane. Drop one on a pane's left or right edge for a new column, or on its top or bottom edge to stack two panes, up to three columns of two. Documents drag in from the sidebar too.
 - Drag the gaps between panes to resize them. Double-click a gap to even it out.
 - Drop .md files anywhere to import them, or pick files or a whole folder in settings → storage and backup, where the whole workspace exports as one .zip too. The export icon at the top right of a document saves it as Markdown, plain text or PDF (with page, font, colour, spacing, justify and page-number options). In a PDF, a line with only **\newpage** on it starts a new page; the rendered view shows it as a dashed line. Turn on **page breaks** in the PDF card (or the palette) to see where each printed page will start, in the editor and the rendered view; they clear while you type and come back when you pause. They match the print with the print dialog's margins on Default and scale at 100%.
-- Images from the web show and print: **![a cat](https://…)**; **\center** before one centres it. Local files aren't shown.
+- Images from the web show and print: **![a cat](https://…)**; **\center** before one centres it. Paste an image, or drop one on the text, and Jot keeps it in the browser: the text gets **![image](img:…)**, with a small preview under the line (settings → editor turns previews off), and the backup carries it. Local file paths aren't shown.
 - The **+** at the end of the tabs makes a new document, as in a browser. So does double-clicking the empty space beside the tabs, or below the documents in the sidebar.
 
 ## marking it up
@@ -91,7 +94,7 @@ Select some text and right-click it for Jot's own menu:
 - Cmd/Ctrl + Z undoes a highlight, an underline, or adding or deleting a note, in order with your typing; Cmd/Ctrl + Shift + Z (or Y) brings it back.
 - **translate** shows the selection in another language, through Google Translate with your own key (settings → translation). Farsi goes into English and anything else into Farsi, unless you set other languages there; the popover can change both for one translation. No AI is involved, and replacing your text is a separate click.
 
-Highlights and notes show in the rendered view too. In a PDF they print if you ask (the PDF card's **annotations** row), with notes as footnotes. Markdown export can keep them as ==highlights== and footnotes.
+Highlights and notes show in the rendered view too, and you can make them there: select rendered text and right-click it, or use the same keys. Click a note there to read it. In a PDF they print if you ask (the PDF card's **annotations** row), with notes as footnotes. Markdown export can keep them as ==highlights== and footnotes.
 
 Turn on **spelling suggestions** in settings, and clear typos (teh, recieve, definately) are highlighted in red. Click one to take the best guess, or right-click it for the next guesses or to ignore that word; **fix** in the status bar takes every guess Jot is sure of. Nothing changes until you click, and a real word is never marked. Ignored words gather in **your words** (settings → editor), where you can add your own in bulk.
 

@@ -12,10 +12,13 @@ export interface Anchor {
 }
 
 interface OverlayState {
-  menu: { documentId: string; from: number; to: number; x: number; y: number } | null
+  // rendered: opened over a selection in the rendered view
+  // (state/renderedSelection.ts) — the source text, what's shown, where.
+  menu: { documentId: string; from: number; to: number; x: number; y: number; rendered?: { text: string; shown: string; anchor: Anchor } } | null
   // fresh: a note just added, not yet an undo step (it becomes one when
   // closed with something written).
-  note: { documentId: string; id: string; anchor: Anchor; editing: boolean; fresh?: boolean } | null
+  // rendered: opened from the rendered view, so closing it leaves focus there.
+  note: { documentId: string; id: string; anchor: Anchor; editing: boolean; fresh?: boolean; rendered?: boolean } | null
   notesList: boolean
   translate: { documentId: string; from: number; to: number; text: string; anchor: Anchor } | null
   typo: { documentId: string; typo: Typo; x: number; y: number } | null

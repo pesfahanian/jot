@@ -74,17 +74,37 @@ export function levelOf(word: string): number | undefined {
   }
   return undefined
 }
+// How common a word is, for ranking: its level, in small letters if need be.
+// SCOWL's lists have no word with an apostrophe, so a contraction counts as
+// its word ("there's" as "there", "doesn't" as "does", "they'll" as "they"),
+// one of no word ("can't", "won't", "ain't") as a common one (spelling
+// hammer: "theres" came out "threes", "arent" "parent", "itll" "till"). A
+// possessive stays unlisted, below the plural ("tomatos" → "tomatoes", not
+// "tomato's"): 's counts as "is" only after these.
+const IS = new Set(['it', 'that', 'there', 'here', 'what', 'who', 'where', 'how', 'when', 'why', 'he', 'she', 'let'])
+const commonness = (w: string): number | undefined => {
+  const found = levelOf(w) ?? levelOf(w.toLowerCase())
+  if (found !== undefined || !w.includes("'")) return found
+  const base = w.replace(/n't$|'(?:s|d|ll|re|ve|m)$/, '')
+  if (base === w || (w.endsWith("'s") && !IS.has(base.toLowerCase()))) return undefined
+  return commonness(base) ?? (w.endsWith("n't") ? 20 : undefined)
+}
 // A small push down the list for rarer words; one not listed is rarer still.
 const RARITY: Record<number, number> = { 10: 0, 20: 0.1, 35: 0.2, 40: 0.25, 50: 0.3 }
-const rarity = (w: string) => RARITY[levelOf(w) ?? levelOf(w.toLowerCase()) ?? 0] ?? 0.45
+const rarity = (w: string) => RARITY[commonness(w) ?? 0] ?? 0.45
 
 // The cost of each kind of slip (a weighted Damerau–Levenshtein distance
 // from what was typed to the candidate). Lower is likelier.
 // A doubled letter typed once or once too often ("usefull", "comited")
 // and a contraction's missing apostrophe ("dont") are the commonest of all.
 // A wrong accent (é for è, a for ä) is the smallest slip of a letter;
-// English, all a–z, never meets it.
-const COST = { swap: 0.5, doubled: 0.5, apostrophe: 0.3, accent: 0.3, missing: 0.7, neighbour: 0.8, extra: 0.9, other: 1 }
+// English, all a–z, never meets it. In English one vowel for another
+// ("seperate", "humerous") is the commonest misspelling of all, the
+// unstressed vowels sounding alike: nearer than any other wrong letter, but
+// never sure on its own (spelling hammer: "humerous" was surely "numerous";
+// on 4,000 vowel and spelling-rule typos, top-1 83% → 87% and sure-wrong
+// 32 → 7).
+const COST = { swap: 0.5, doubled: 0.5, apostrophe: 0.3, accent: 0.3, missing: 0.7, neighbour: 0.8, vowel: 0.85, extra: 0.9, other: 1 }
 const base = (ch: string) => ch.normalize('NFD').replace(/\p{M}+/gu, '')
 // Beyond this the candidate is a different word, not a fix.
 const MAX_COST = 2.2
@@ -125,7 +145,7 @@ export function slipCost(typed: string, word: string, lang: SpellLanguage = ENGL
   for (let j = 1; j <= b.length; j++) d[0][j] = d[0][j - 1] + missing(j)
   for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
-      const sub = a[i - 1] === b[j - 1] ? 0 : base(a[i - 1]) === base(b[j - 1]) ? COST.accent : NEIGHBOURS.get(a[i - 1])?.has(b[j - 1]) ? COST.neighbour : COST.other
+      const sub = a[i - 1] === b[j - 1] ? 0 : base(a[i - 1]) === base(b[j - 1]) ? COST.accent : NEIGHBOURS.get(a[i - 1])?.has(b[j - 1]) ? COST.neighbour : lang.code === 'en' && /[aeiou]/.test(a[i - 1]) && /[aeiou]/.test(b[j - 1]) ? COST.vowel : COST.other
       d[i][j] = Math.min(d[i - 1][j] + extra(i), d[i][j - 1] + missing(j), d[i - 1][j - 1] + sub)
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + COST.swap)
     }
@@ -149,16 +169,17 @@ const SHOWN = 4
 // document repeats its words.
 const memo = new WeakMap<object, Map<string, Suggestion | null>>()
 
-// What a word may look like in each language: English exactly as it always
-// was (plain a–z, an apostrophe inside a fix); other Latin languages with
-// their accented letters; Arabic script with its marks and the ZWNJ.
+// What a word may look like in each language: English in plain a–z, with
+// apostrophes (straight or curly) since the spelling hammer; other Latin
+// languages with their accented letters; Arabic script with its marks and
+// the ZWNJ.
 interface Shape {
   lower: RegExp
   fix: RegExp
   capital: RegExp
 }
 const SHAPES: Record<'en' | 'latin' | 'arabic', Shape> = {
-  en: { lower: /^[a-z]+$/, fix: /^[A-Za-z]+(?:'[A-Za-z]+)?$/, capital: /^[A-Z][a-z]+$/ },
+  en: { lower: /^[a-z]+(?:['’][a-z]+)*$/, fix: /^[A-Za-z]+(?:'[A-Za-z]+)?$/, capital: /^[A-Z](?:[a-z]+(?:['’][a-z]+)*|(?:['’][a-z]+)+)$/ },
   latin: { lower: /^\p{Ll}+$/u, fix: /^[\p{L}]+(?:['’-][\p{L}]+)*$/u, capital: /^\p{Lu}\p{Ll}+$/u },
   arabic: { lower: /^[\p{Script=Arabic}\p{M}\u200c]+$/u, fix: /^[\p{Script=Arabic}\p{M}\u200c]+$/u, capital: /(?!)/ },
 }
@@ -176,9 +197,91 @@ export function suggestionsFor(spell: Speller, word: string, lang: SpellLanguage
 // The best fix alone (tests, and anything that needs one word).
 export const fixFor = (spell: Speller, word: string, lang: SpellLanguage = ENGLISH) => suggestionsFor(spell, word, lang)?.fixes[0] ?? null
 
+// A rival: another fix nearly as close (one slip more at most) that is
+// more common than the best — "abnd" could be "band" or "and", "frim"
+// "firm" or "from". Then the best isn't sure, whatever the gap in score
+// (round 8 run-in: these were the sure-but-wrong fixes). How common is
+// known for English only.
+const RIVAL_SLACK = 0.5
+// The commonest English words, a band above SCOWL's most common level:
+// what tells "teh" → "the" (sure; "ten" is far rarer) from "abd" → "bad"
+// ("and" is far commoner) — SCOWL puts all four in its top level.
+const COMMONEST = new Set(
+  'the of and to in is you that it he was for on are as with his they at be this have from or one had by but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run important until children side feet car mile night walk white sea began grow took river four carry state once book hear stop without second later miss idea enough eat face watch far really almost let above girl sometimes mountain cut young talk soon list song being leave family it\'s'.split(' '),
+)
+function rivalled(word: string, best: string, scored: { s: string }[], lang: SpellLanguage): boolean {
+  if (lang.code !== 'en') return false
+  const cost = slipCost(word, best, lang)
+  const level = (w: string) => (COMMONEST.has(w) ? 5 : (commonness(w) ?? 99))
+  return scored.some((c) => c.s !== best && slipCost(word, c.s, lang) <= cost + RIVAL_SLACK && level(c.s) < level(best))
+}
+
+// A known word behind a common prefix — "debounce", "unminified",
+// "prerender": most likely a coinage the dictionary hasn't caught up with,
+// so its fix is never sure (round 8 run-in: "fix" turned "debounce" into
+// "denounce"). It is still marked, for a click. Suffixes and two joined
+// words are left out: "managable" and "allready" look just like
+// "resumable" and "minimap", and the typos are far commoner; the
+// dictionary's added words (scripts/en-extra.txt) cover the coinages.
+const PREFIXES = ['un', 're', 'pre', 'de', 'non', 'mini', 'micro', 'multi', 'sub', 'super', 'over', 'under', 'auto', 'co', 'inter', 'anti', 'dis', 'post', 'meta', 'out']
+// A stem the dictionary knows with two other of the endings verbs take, one
+// of them -ed or -ing ("formatter" beside "formatted" and "formatting",
+// "memoization" beside "memoized" and "memoizing"): a regular word the lists
+// lack, not a slip (spelling hammer: "fix" turned "formatter" into
+// "formatted"). A misspelled ending isn't regular this way: "stoped" has no
+// "stoping", "occured" no "occuring"; nor is a soft c or g before -able
+// ("noticable", "managable": the e stays).
+const ENDINGS = [['ed'], ['ing', 'ings'], ['er', 'ers'], ['able'], ['ation', 'ations']]
+const regular = (spell: Speller, word: string) =>
+  ENDINGS.flat().some((e) => {
+    if (!word.endsWith(e)) return false
+    const stem = word.slice(0, -e.length)
+    if (stem.length < 4 || (e[0] === 'a' && /[cg]$/.test(stem))) return false
+    const others = ENDINGS.filter((f) => !f.includes(e) && f.some((o) => spell.correct(stem + o)))
+    return others.length >= 2 && others.some((f) => f[0] === 'ed' || f[0] === 'ing')
+  })
+const coinage = (spell: Speller, word: string) => PREFIXES.some((p) => word.startsWith(p) && word.length - p.length >= 5 && spell.correct(word.slice(p.length))) || regular(spell, word)
+
+// A word with an apostrophe, in English (spelling hammer: before, any such
+// word went unchecked, so "does'nt", "would'nt", "freind's" were never
+// marked). Checked with a straight apostrophe, fixed in the one typed. A
+// possessive is its word's: "freind's" → "friend's", a name's ("nspell's")
+// marked as the name would be. Anything else only for a small slip — the
+// apostrophe in the wrong place ("does'nt" → "doesn't"), a letter — so
+// "y'know" and "c'mon" are left alone, as is a known word's contraction
+// the dictionary lacks ("where'd").
+function apostrophe(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
+  const straight = word.replace(/’/g, "'")
+  // A known word's contraction the dictionary lacks ("where'd") is fine.
+  const contracted = /^([a-z]+)'(?:d|ll|re|ve|m)$/.exec(straight)
+  if (spell.correct(straight) || (contracted && spell.correct(contracted[1]))) return null
+  const typed = (f: string) => (word.includes('’') ? f.replace(/'/g, '’') : f)
+  const own = /^([a-z]+)'s$/.exec(straight)
+  if (own) {
+    const found = suggestionsFor(spell, own[1], lang)
+    if (!found) return null
+    const fixes = found.fixes.filter((f) => !f.includes("'") && spell.correct(`${f}'s`))
+    return fixes.length ? { fixes: fixes.map((f) => typed(`${f}'s`)), sure: found.sure && fixes.length === found.fixes.length } : null
+  }
+  const found = ranked(spell, straight, lang)
+  if (!found || slipCost(straight, found.fixes[0], lang) >= 1) return null
+  return { fixes: found.fixes.map(typed), sure: found.sure }
+}
+
+// Longer than any word: left alone (spelling hammer: a 200-letter run of
+// letters took the worker 2–4 s; English's longest word has 45, German's
+// compounds run longer).
+const longest = (lang: SpellLanguage) => (lang.code === 'en' ? 45 : 64)
+
 function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
   const shape = shapeOf(lang)
-  if ([...word].length < 3 || !shape.lower.test(word) || (lang.code === 'en' && NEVER.has(word)) || spell.correct(word)) return null
+  if ([...word].length < 3 || [...word].length > longest(lang) || !shape.lower.test(word) || (lang.code === 'en' && NEVER.has(word)) || spell.correct(word)) return null
+  if (lang.code === 'en' && /['’]/.test(word)) return apostrophe(spell, word, lang)
+  return ranked(spell, word, lang)
+}
+
+function ranked(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
+  const shape = shapeOf(lang)
   // How common a word is counts for English only (the one frequency list).
   const rare = lang.code === 'en' ? rarity : () => 0
   // Outside English, a word typed in small letters isn't offered in capitals (Strasse → STRASSE).
@@ -189,18 +292,30 @@ function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | n
     .map((c) => ({ s: c.s, score: c.edit + rare(c.s) + c.i * 0.001 }))
     .sort((x, y) => x.score - y.score)
   if (!scored.length) return null
+  // An acronym written in small letters ("html" for HTML) is left alone.
+  if (scored.some((c) => c.s.toLowerCase() === word && c.s === c.s.toUpperCase())) return null
   const best = scored[0]
+  // No vowel, and the fix only adds letters ("txt" → "text", "src"): an
+  // abbreviation, not a slip — a missed vowel key ("wprk", "thw") still is.
+  if (lang.code === 'en' && !/[aeiouy]/.test(word) && [...best.s].length > [...word].length) return null
+  // A capital alone away from a name few would mean ("dir" → "Dir",
+  // "lang" → "Lang") is never sure; "arabic" → "Arabic" can be.
+  const caseOnly = best.s.toLowerCase() === word.toLowerCase()
+  const unsure = lang.code === 'en' && ((caseOnly && levelOf(best.s) === undefined) || coinage(spell, word))
   // Never sure in Farsi (owner, 2026-11-21, open decision #32): the dictionary
   // is formal Persian, so spoken forms (میخوام) look like typos; a click can
   // still fix one, but "fix all" leaves them alone.
-  const sure = lang.code !== 'fa' && slipCost(word, best.s, lang) <= SURE_COST && (scored.length === 1 || scored[1].score - best.score >= SURE_GAP)
+  const sure = lang.code !== 'fa' && !unsure && slipCost(word, best.s, lang) <= SURE_COST && (scored.length === 1 || scored[1].score - best.score >= SURE_GAP) && !rivalled(word, best.s, scored, lang)
   return { fixes: scored.slice(0, SHOWN).map((c) => c.s), sure }
 }
 
 // A capitalised word is checked only where a sentence starts (a line's
-// start, after a list or heading marker, or after . ! ?); anywhere else
-// it's most likely a name. The fixes keep the capital.
-const SENTENCE_START = /(^|[.!?]["')\]]?\s+|^\s*(#{1,6}|[-*+>]|[\d\u06F0-\u06F9\u0660-\u0669]+[.)])\s+)$/
+// start, after list, quote, task or heading markers, or after . ! ?, and
+// after an opening quote, bracket or emphasis there — spelling hammer:
+// "- [ ] Recieve", "> - Recieve", "**Recieve**", "“Recieve" went
+// unchecked); anywhere else it's most likely a name. The fixes keep the
+// capital.
+const SENTENCE_START = /(^\s*(?:(?:#{1,6}|[-*+>]|[\d\u06F0-\u06F9\u0660-\u0669]+[.)]|\[[ xX]\])\s+)*|[.!?]["'”’)\]*_]*\s+)["'“‘([*_]*$/
 
 export function suggestionFor(spell: Speller, word: string, before: string, lang: SpellLanguage = ENGLISH): Suggestion | null {
   const shape = shapeOf(lang)

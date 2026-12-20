@@ -12,7 +12,23 @@ const read = (pkg, file) => readFileSync(new URL(`../node_modules/${pkg}/${file}
 const aff = read('dictionary-en', 'index.aff')
 if (aff !== read('dictionary-en-gb', 'index.aff')) throw new Error('the two dictionaries no longer share an affix file')
 const words = (pkg) => read(pkg, 'index.dic').split('\n').slice(1).filter(Boolean)
-const merged = [...new Set([...words('dictionary-en'), ...words('dictionary-en-gb')])].sort()
+const entries = [...new Set([...words('dictionary-en'), ...words('dictionary-en-gb')])]
+// Round 8 spelling run-in (src/lib/spelling-fixtures/eval-report.md): two
+// kinds of word the SCOWL size-60 lists above lack, which were the commonest
+// false alarms. First, the plurals and other endings of words the
+// dictionary already has ("durations", "dialogs", "workspaces"), from
+// SCOWL's larger levels (55–70) — only those, since the rest of level 70
+// also accepts real typos. Second, modern and technical words written out
+// by hand (scripts/en-extra.txt: "backend", "debounce", "minimap").
+const known = new Set(entries.map((e) => e.split('/')[0]))
+const larger = new Set(['55', '60', '70'].flatMap((level) => [...wordlist[`english/${level}`], ...wordlist[`english/american/${level}`], ...wordlist[`english/british/${level}`]]).filter((w) => /^[a-z]+$/.test(w)))
+const stems = (w) => [w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ies$/, 'y'), w.replace(/ed$/, ''), w.replace(/d$/, ''), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/er$/, ''), w.replace(/ers$/, ''), w.replace(/ly$/, ''), w.replace(/ally$/, 'al')].filter((s) => s !== w)
+const endings = [...larger].filter((w) => !known.has(w) && stems(w).some((s) => s.length >= 4 && known.has(s)))
+const extra = readFileSync(new URL('en-extra.txt', import.meta.url), 'utf8')
+  .split('\n')
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith('#') && !known.has(l))
+const merged = [...new Set([...entries, ...endings, ...extra])].sort()
 const out = new URL('../public/dict/', import.meta.url)
 mkdirSync(out, { recursive: true })
 writeFileSync(new URL('en.aff', out), aff)
@@ -28,4 +44,4 @@ writeFileSync(
   new URL('LICENSE.txt', out),
   `en.dic and en.aff merge dictionary-en and dictionary-en-gb (wooorm/dictionaries). en.freq is SCOWL's size levels, from wordlist-english.\n\n--- dictionary-en ---\n${read('dictionary-en', 'license')}\n\n--- dictionary-en-gb ---\n${read('dictionary-en-gb', 'license')}\n\n--- wordlist-english (SCOWL) ---\n${read('wordlist-english', 'Copyright')}`,
 )
-console.log(`${merged.length} entries, ${seen.size} ranked`)
+console.log(`${merged.length} entries (${endings.length} endings, ${extra.length} added words), ${seen.size} ranked`)

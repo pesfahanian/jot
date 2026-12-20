@@ -67,7 +67,8 @@ Prepared ahead of repo creation, for the local Claude Code implementation sessio
 - Google Cloud Translation, for translating a selection, called from the browser with the person's own key in a header (Phase 16).
 - Cloudflare Web Analytics, cookie-free (2026-11-16).
 - Spell-check language packs, which come from jot.software itself (2026-11-21).
-- Web images a document links to (`![alt](https://…)`, owner 2026-12-06): fetched from their own host when shown or printed, `https` only, with no referrer, and never stored. The image host learns the reader's IP address, and nothing of the document. The policy's `img-src` already allowed `https:`.
+- Web images a document links to (`![alt](https://…)`, owner 2026-12-06): fetched from their own host when shown or printed (and, since 2026-12-20, previewed in the editor), `https` only, with no referrer, and never stored. The image host learns the reader's IP address, and nothing of the document. The policy's `img-src` already allowed `https:`.
+- Images pasted or dropped into a document (owner, 2026-12-20) make no network call: they're kept in IndexedDB beside the documents and shown from `blob:` URLs, which `img-src` already allowed. Uploading them anywhere to get a link was rejected: it would need a host, and the images would leave the browser.
 
 `public/_headers` lists exactly these.
 ---

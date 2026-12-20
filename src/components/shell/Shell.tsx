@@ -4,6 +4,7 @@ import { getSettings, updateSettings } from '@/lib/settings'
 import type { JotDocument } from '@/lib/db'
 import { isCommandKey, keyOfEvent, normKey } from '@/lib/shortcuts'
 import { commandContext, commandForKey } from '@/state/commands'
+import { foldTarget } from '@/state/folding'
 import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { importFiles, pickImport } from '@/state/actions'
@@ -117,6 +118,15 @@ function FirstRun() {
   )
 }
 
+// The second key of a ⌘K chord, and the fold it runs (state/folding.ts).
+function chordFold(key: string): (() => void) | null {
+  const k = normKey(key)
+  if (k === normKey('Mod-0')) return () => foldTarget()?.foldAll()
+  if (k === normKey('Mod-j')) return () => foldTarget()?.unfoldAll()
+  const level = /^(?:Mod-)?([1-3])$/.exec(k)?.[1]
+  return level ? () => foldTarget()?.foldLevel(Number(level)) : null
+}
+
 export function Shell({ docs }: { docs: JotDocument[] }) {
   const panes = useWorkspace((s) => s.panes)
   const sidebarOpen = useWorkspace((s) => s.sidebarOpen)
@@ -133,8 +143,26 @@ export function Shell({ docs }: { docs: JotDocument[] }) {
   // save the page. Every other key comes from the command registry
   // (state/commands.ts), with the person's own choices.
   useEffect(() => {
+    // ⌘K chords (owner, round 8): ⌘K opens the palette at once, as ever;
+    // if the very next key is ⌘0 (fold all), ⌘J (unfold all) or a digit
+    // 1–3 (fold that heading level; ⌘ or not, since browsers keep ⌘1–⌘9
+    // for their tabs), the palette closes again and the fold runs.
+    let chordAt = 0
     const onKey = (e: KeyboardEvent) => {
       if (useUi.getState().recordingKey) return
+      const pressed = keyOfEvent(e)
+      if (chordAt && pressed) {
+        const fresh = performance.now() - chordAt < 2000
+        chordAt = 0
+        const fold = fresh ? chordFold(pressed) : null
+        if (fold) {
+          e.preventDefault()
+          e.stopPropagation()
+          useUi.getState().setPalette(false)
+          fold()
+          return
+        }
+      }
       // Esc leaves comfy mode, unless something on top (a menu, a popover,
       // the find panel, a name field) is what Esc should close, or the
       // editor has several cursors to collapse.
@@ -157,9 +185,21 @@ export function Shell({ docs }: { docs: JotDocument[] }) {
       e.preventDefault()
       e.stopPropagation()
       command.run()
+      if (command.id === 'palette' && key === normKey('Mod-k') && useUi.getState().paletteOpen) chordAt = performance.now()
     }
     window.addEventListener('keydown', onKey, { capture: true })
     return () => window.removeEventListener('keydown', onKey, { capture: true })
+  }, [])
+
+  // Stored images no document uses any more (lib/images.ts) go, once, a
+  // little after Jot opens.
+  useEffect(() => {
+    const started = Date.now()
+    const timer = setTimeout(() => {
+      const toast = useWorkspace.getState().toast
+      void import('@/lib/images').then(({ sweepImages }) => sweepImages(started, toast?.kind === 'deleted' ? [toast.entry.doc.content] : []))
+    }, 20_000)
+    return () => clearTimeout(timer)
   }, [])
 
   // Drop .md files anywhere to import them (6d).

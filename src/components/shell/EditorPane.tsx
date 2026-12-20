@@ -660,7 +660,7 @@ export function EditorPane({ pane, docsById, style }: { pane: PaneLayout; docsBy
           <DiffView key={pane.active} tabId={pane.active!} paneId={pane.id} />
         </Suspense>
       ) : doc && showRendered ? (
-        <RenderView key={doc.id} doc={doc} />
+        <RenderView key={doc.id} doc={doc} paneId={pane.id} />
       ) : doc ? (
         <div className="flex min-h-0 flex-auto flex-col">
           <Editor key={doc.id} documentId={doc.id} initialContent={doc.content} paneId={pane.id} focused={focused} />

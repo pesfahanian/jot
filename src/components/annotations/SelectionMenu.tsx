@@ -30,8 +30,11 @@ export function SelectionMenu() {
   // Where "translate" goes (settings → translation).
   const settings = useLiveQuery(() => getSettings(), [])
   if (!menu) return null
-  const ed = activeEditor()
-  const text = ed?.view.state.sliceDoc(menu.from, menu.to) ?? ''
+  // Opened in the rendered view (round 8): no editor to cut from or paste
+  // into there, so copy only.
+  const rendered = menu.rendered
+  const ed = rendered ? null : activeEditor()
+  const text = rendered ? rendered.text.slice(menu.from, menu.to) : (ed?.view.state.sliceDoc(menu.from, menu.to) ?? '')
   const highlighted = covers(list, 'highlight', menu.from, menu.to, lastColor)
   const underlined = covers(list, 'underline', menu.from, menu.to)
   const plan = translationPlan(text, translationPrefs(settings ?? {}))
@@ -40,6 +43,10 @@ export function SelectionMenu() {
   // Cut and copy write the clipboard; paste reads it and replaces the
   // selection, as one edit.
   const clip = async (what: 'cut' | 'copy' | 'paste') => {
+    if (rendered) {
+      if (what === 'copy') await navigator.clipboard?.writeText(rendered.shown).catch(() => document.execCommand('copy'))
+      return
+    }
     if (!ed) return
     ed.view.focus()
     if (what === 'paste') {
@@ -66,21 +73,25 @@ export function SelectionMenu() {
           // in (add note's box, translate's popover): taking focus from it
           // closed it at once, and an empty new note went with it.
           const o = useOverlays.getState()
-          if (!o.note && !o.translate) ed?.view.focus()
+          if (!o.note && !o.translate && !rendered) ed?.view.focus()
         }}
       >
-        <DropdownMenuItem onSelect={() => void clip('cut')}>
-          <span className="flex-auto">cut</span>
-          <span className="font-mono text-[11px] text-muted-foreground">{mod}X</span>
-        </DropdownMenuItem>
+        {!rendered && (
+          <DropdownMenuItem onSelect={() => void clip('cut')}>
+            <span className="flex-auto">cut</span>
+            <span className="font-mono text-[11px] text-muted-foreground">{mod}X</span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => void clip('copy')}>
           <span className="flex-auto">copy</span>
           <span className="font-mono text-[11px] text-muted-foreground">{mod}C</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void clip('paste')}>
-          <span className="flex-auto">paste</span>
-          <span className="font-mono text-[11px] text-muted-foreground">{mod}V</span>
-        </DropdownMenuItem>
+        {!rendered && (
+          <DropdownMenuItem onSelect={() => void clip('paste')}>
+            <span className="flex-auto">paste</span>
+            <span className="font-mono text-[11px] text-muted-foreground">{mod}V</span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => highlightSelection()} className="gap-[5px]">
           <span className="flex-auto">{highlighted ? 'remove highlight' : 'highlight'}</span>

@@ -54,7 +54,7 @@ export function NotePopover() {
     // A new note becomes an undo step now, written as it is.
     if (open.fresh) recordMarks(open.documentId, list.filter((a) => a.id !== note.id), list)
     set({ note: null })
-    activeEditor()?.view.focus()
+    if (!open.rendered) activeEditor()?.view.focus()
   }
 
   return (

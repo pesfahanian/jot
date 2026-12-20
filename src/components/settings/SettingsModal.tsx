@@ -47,9 +47,13 @@ function EditorPage() {
   const autofix = useLiveQuery(() => getSettings().then((s) => s.autofix ?? false), []) ?? false
   const ignored = useLiveQuery(() => getSettings().then((s) => s.spellIgnore ?? []), []) ?? []
   const centerTables = useLiveQuery(() => getSettings().then((s) => s.centerTables ?? true), []) ?? true
+  const imagePreviews = useLiveQuery(() => getSettings().then((s) => s.imagePreviews ?? true), []) ?? true
   return (
     <Page>
       <SectionHead title="editor" />
+      <Row title="image previews" detail="A small preview under each line with an image in it.">
+        <Switch label="image previews" on={imagePreviews} onChange={(on) => void updateSettings({ imagePreviews: on })} />
+      </Row>
       <Row title="centre tables" detail="Narrow tables are centred in the rendered view and PDF.">
         <Switch label="centre tables" on={centerTables} onChange={(on) => void updateSettings({ centerTables: on })} />
       </Row>

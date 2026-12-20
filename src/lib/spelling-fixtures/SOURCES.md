@@ -1,24 +1,22 @@
 # English spelling fixture — sources and baseline
 
-`en-typos.tsv` is the test set that gates switching Jot's spelling engine from
-nspell to Hunspell-WASM (open decision #30): Hunspell plus Jot's ranking
-(`src/lib/spelling.ts`) must give the answers recorded in `en-baseline.json`,
-except where this report says today's answer is wrong.
+`en-typos.tsv` is the set of real misspellings Jot's English checker is held
+to. It began as the gate for switching the engine from nspell to Hunspell-WASM
+(open decision #30, recorded against nspell's answers); since the round 8
+spelling run-in it is one of the gate's three sets (`eval.ts`), judged by its
+own `expected` column, not by what nspell answered.
 
-- `en-typos.tsv` — 499 cases. Columns: `typed`, `expected` (empty = must come
+- `en-typos.tsv` — 598 cases (499, and 99 added by the spelling hammer, 2026-12-20, source `authored (spelling hammer)`). Columns: `typed`, `expected` (empty = must come
   back `null`: a real word, a name, a code-ish token, a word under 3 letters),
   `kind`, `source`, `before` (the text before the word on its line; empty for
   all but the sentence-start group).
-- `en-baseline.json` — today's `suggestionFor(spell, typed, before)` for every
-  case, in the same order: `{ typed, before, fixes, sure }`, `null`s kept.
-- `baseline.test.ts` — rewrites the baseline. Skipped unless asked for:
+- `eval.ts` — measures the checker on it, on seeded keyboard slips of common
+  words, and on false alarms in the docs' prose; `gate.test.ts` runs on every
+  `pnpm test`; `eval.test.ts` writes the full `eval-report.md`:
 
   ```bash
-  SPELL_BASELINE=1 pnpm vitest run src/lib/spelling-fixtures
+  SPELL_EVAL=1 pnpm vitest run src/lib/spelling-fixtures/eval.test.ts
   ```
-
-Recorded 2026-11-21 against `main` at 57f60dd (dictionary and `en.freq` as in
-`public/dict/`).
 
 ## Sources and licences
 
@@ -70,6 +68,12 @@ makes.
   14 that must stay `null` — correct words at a sentence start (`The`,
   `Colour`, `London`, `Tuesday`), capitals mid-sentence (`I met |Teh`, a name),
   and all-caps `TEH`.
+- Spelling hammer additions: real misspellings written for Jot, mostly
+  vowel and spelling-rule ones (`humerous`, `visable`, `liesure`…);
+  apostrophes misplaced or with a typo (`does'nt`, `would’nt`, `freind's`)
+  and correct ones to leave alone (`y'all`, `where'd`, `doesn’t`);
+  capitals after task boxes, nested markers, opening quotes or emphasis; and
+  developer words and acronyms to leave alone (`formatter`, `deps`, `json`).
 
 | kind | cases |
 |---|---:|
@@ -78,14 +82,19 @@ makes.
 | dropped | 60 |
 | extra | 29 |
 | neighbour | 51 |
-| phonetic | 65 |
-| apostrophe | 32 |
-| sentence-start | 41 (27 typos, 14 left alone) |
+| phonetic | 124 |
+| apostrophe | 43 |
+| sentence-start | 49 (33 typos, 16 left alone) |
 | british-american | 42 |
-| leave-alone | 55 |
-| **total** | **499** (388 typos, 111 left alone) |
+| leave-alone | 76 |
+| **total** | **598** (464 typos, 134 left alone) |
 
-## Report — today's behaviour (nspell + Jot's ranking)
+## Report — nspell's behaviour (2026-11-21), kept for the record
+
+What the checker did before the run-in; `eval-report.md` has today's. The
+run-in fixed the four sure-but-wrong cases (`abnd`, `abd`, `frim`, `persue`
+are no longer sure), `accidently`, `incidently` (now right), and the
+two-slip typos nspell couldn't reach (`proffesional`, `maintainance`).
 
 Top-1: the first fix (what a click applies) is the expected word. Top-4: it is
 anywhere in the menu. Sure: the case would be changed by "fix all".
@@ -97,11 +106,11 @@ anywhere in the menu. Sure: the case would be changed by "fix all".
 | dropped | 60 | 60 | 55 (92%) | 56 (93%) | 1 | 49 (82%) | 0 | – | – |
 | extra | 29 | 29 | 24 (83%) | 29 (100%) | 0 | 5 (17%) | 1 | – | – |
 | neighbour | 51 | 51 | 49 (96%) | 51 (100%) | 0 | 30 (59%) | 2 | – | – |
-| phonetic | 65 | 65 | 59 (91%) | 63 (97%) | 1 | 26 (40%) | 1 | – | – |
-| apostrophe | 32 | 32 | 25 (78%) | 29 (91%) | 2 | 18 (56%) | 0 | – | – |
+| phonetic | 124 | 65 | 59 (91%) | 63 (97%) | 1 | 26 (40%) | 1 | – | – |
+| apostrophe | 43 | 32 | 25 (78%) | 29 (91%) | 2 | 18 (56%) | 0 | – | – |
 | sentence-start | 41 | 27 | 27 (100%) | 27 (100%) | 0 | 19 (70%) | 0 | 14 | 0 |
 | british-american | 42 | – | – | – | – | – | – | 42 | 0 |
-| leave-alone | 55 | – | – | – | – | – | – | 55 | 0 |
+| leave-alone | 76 | – | – | – | – | – | – | 55 | 0 |
 | **total** | 499 | 388 | 359 (93%) | 378 (97%) | 5 | 255 (66%) | 4 | 111 | 0 |
 
 ### Sure but wrong — "fix all" would change these to the wrong word

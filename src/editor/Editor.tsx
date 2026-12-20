@@ -25,6 +25,8 @@ import { spellingCompartment, spellingFor } from './spelling'
 import { pageBreaksExtension } from './pageBreaks'
 import { placeFor, rememberPlace, topLine } from './viewPlace'
 import { cutEmptyLastLine, declineFileDrops, wrapSelection, editorKeymap } from './keymap'
+import { sectionFolding } from './folding'
+import { imageInput, previewCompartment, previewsFor, storedImageRefs } from './images'
 import { macroCompletion } from './macros'
 import { getSession } from './sessions'
 import { codeBlockGround, jotEditorTheme } from './theme'
@@ -84,6 +86,10 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
   const spellingOn = useLiveQuery(() => getSettings().then((s) => s.autofix ?? false), []) ?? false
   const spellingRef = useRef(spellingOn)
   spellingRef.current = spellingOn
+  // Image previews under their lines: on unless turned off.
+  const previewsOn = useLiveQuery(() => getSettings().then((s) => s.imagePreviews ?? true), []) ?? true
+  const previewsRef = useRef(previewsOn)
+  previewsRef.current = previewsOn
 
   useEffect(() => {
     const session = getSession(documentId, initialContent)
@@ -112,6 +118,8 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
           closeBrackets(),
           // A backslash at a line's start offers the macros (lib/macros.ts).
           macroCompletion,
+          // Sections fold by their headings (folding.ts).
+          sectionFolding,
           highlightSelectionMatches(),
           search({ top: true }),
           // GFM markdown, with fenced code parsed in its own language
@@ -129,7 +137,10 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
           keymap.of(editorKeymap),
           cutEmptyLastLine,
           wrapSelection,
+          imageInput,
           declineFileDrops,
+          storedImageRefs,
+          previewCompartment.of(previewsFor(previewsRef.current)),
           jotEditorTheme,
           minimapCompartment.of(minimapFor(minimapRef.current)),
           spellingCompartment.of(spellingFor(spellingRef.current, documentId)),
@@ -199,6 +210,10 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
   useEffect(() => {
     viewRef.current?.dispatch({ effects: minimapCompartment.reconfigure(minimapFor(minimapOn)) })
   }, [minimapOn])
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: previewCompartment.reconfigure(previewsFor(previewsOn)) })
+  }, [previewsOn])
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: spellingCompartment.reconfigure(spellingFor(spellingOn, documentId)) })
