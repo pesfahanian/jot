@@ -315,7 +315,7 @@ function ranked(spell: Speller, word: string, lang: SpellLanguage): Suggestion |
 // "- [ ] Recieve", "> - Recieve", "**Recieve**", "“Recieve" went
 // unchecked); anywhere else it's most likely a name. The fixes keep the
 // capital.
-const SENTENCE_START = /(^\s*(?:(?:#{1,6}|[-*+>]|[\d\u06F0-\u06F9\u0660-\u0669]+[.)]|\[[ xX]\])\s+)*|[.!?]["'”’)\]*_]*\s+)["'“‘(\[*_]*$/
+const SENTENCE_START = /(^\s*(?:(?:#{1,6}|[-*+>]|[\d\u06F0-\u06F9\u0660-\u0669]+[.)]|\[[ xX]\])\s+)*|[.!?]["'”’)\]*_]*\s+)["'“‘([*_]*$/
 
 export function suggestionFor(spell: Speller, word: string, before: string, lang: SpellLanguage = ENGLISH): Suggestion | null {
   const shape = shapeOf(lang)
