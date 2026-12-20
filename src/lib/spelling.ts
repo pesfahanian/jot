@@ -74,9 +74,24 @@ export function levelOf(word: string): number | undefined {
   }
   return undefined
 }
+// How common a word is, for ranking: its level, in small letters if need be.
+// SCOWL's lists have no word with an apostrophe, so a contraction counts as
+// its word ("there's" as "there", "doesn't" as "does", "they'll" as "they"),
+// one of no word ("can't", "won't", "ain't") as a common one (spelling
+// hammer: "theres" came out "threes", "arent" "parent", "itll" "till"). A
+// possessive stays unlisted, below the plural ("tomatos" → "tomatoes", not
+// "tomato's"): 's counts as "is" only after these.
+const IS = new Set(['it', 'that', 'there', 'here', 'what', 'who', 'where', 'how', 'when', 'why', 'he', 'she', 'let'])
+const commonness = (w: string): number | undefined => {
+  const found = levelOf(w) ?? levelOf(w.toLowerCase())
+  if (found !== undefined || !w.includes("'")) return found
+  const base = w.replace(/n't$|'(?:s|d|ll|re|ve|m)$/, '')
+  if (base === w || (w.endsWith("'s") && !IS.has(base.toLowerCase()))) return undefined
+  return commonness(base) ?? (w.endsWith("n't") ? 20 : undefined)
+}
 // A small push down the list for rarer words; one not listed is rarer still.
 const RARITY: Record<number, number> = { 10: 0, 20: 0.1, 35: 0.2, 40: 0.25, 50: 0.3 }
-const rarity = (w: string) => RARITY[levelOf(w) ?? levelOf(w.toLowerCase()) ?? 0] ?? 0.45
+const rarity = (w: string) => RARITY[commonness(w) ?? 0] ?? 0.45
 
 // The cost of each kind of slip (a weighted Damerau–Levenshtein distance
 // from what was typed to the candidate). Lower is likelier.
@@ -191,7 +206,7 @@ const COMMONEST = new Set(
 function rivalled(word: string, best: string, scored: { s: string }[], lang: SpellLanguage): boolean {
   if (lang.code !== 'en') return false
   const cost = slipCost(word, best, lang)
-  const level = (w: string) => (COMMONEST.has(w) ? 5 : (levelOf(w) ?? levelOf(w.toLowerCase()) ?? 99))
+  const level = (w: string) => (COMMONEST.has(w) ? 5 : (commonness(w) ?? 99))
   return scored.some((c) => c.s !== best && slipCost(word, c.s, lang) <= cost + RIVAL_SLACK && level(c.s) < level(best))
 }
 

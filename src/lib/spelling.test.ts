@@ -82,6 +82,10 @@ describe('spelling hard cases', () => {
     expect(suggestionFor(small, 'debounce', '')).toEqual({ fixes: ['denounce'], sure: false })
     expect(suggestionFor(small, 'denoucne', '')).toEqual({ fixes: ['denounce'], sure: true })
   })
+  it('ranks a contraction as common as its word', () => {
+    expect(['theres', 'arent', 'itll', 'aint', 'ive'].map((w) => fixFor(spell, w))).toEqual(["there's", "aren't", "it'll", "ain't", "I've"])
+    for (const w of ['theres', 'arent', 'youre']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(true)
+  })
   it('is never sure of a fix for a regular form of a known verb', () => {
     // "formatter" beside "formatted" and "formatting" was "fixed" to "formatted".
     const words = new Set(['format', 'formatted', 'formatting'])
