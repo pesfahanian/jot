@@ -102,6 +102,10 @@ const typoAt = (view: EditorView, target: EventTarget | null) => {
   return typosOf(view).find((t) => t.from <= pos && pos < t.to) ?? null
 }
 
+type Stretch = { from: number; to: number } | 'all' | null
+const union = (a: Stretch, b: Stretch): Stretch => (a === 'all' || b === 'all' ? 'all' : !a ? b : !b ? a : { from: Math.min(a.from, b.from), to: Math.max(a.to, b.to) })
+const mapStretch = (s: Stretch, u: ViewUpdate): Stretch => (s && s !== 'all' ? { from: u.changes.mapPos(s.from, -1), to: u.changes.mapPos(s.to, 1) } : s)
+
 // Checking is kept off the typing path: an editor's first check (on
 // opening a document, closing its rendered view, switching tabs) runs in
 // slices that yield to the page; after that only the lines an edit touched
@@ -119,7 +123,13 @@ function plugin(documentId: string) {
       docLang: { latin?: string; arabic?: string } = {}
       offDoc: () => void
       // Stretches to check again (null: none; "all": the whole document).
-      dirty: { from: number; to: number } | 'all' | null = 'all'
+      dirty: Stretch = 'all'
+      // Stretches being checked, kept (and mapped through edits) until their
+      // marks are in: a check overtaken by an edit hands them to the next one
+      // (spelling hammer: typing while a document's first check was out —
+      // the dictionary still loading, say — lost every mark but the edited
+      // line's).
+      pending: Stretch = null
       // The word the cursor was in at the last check.
       held: { from: number; to: number } | null = null
       run = 0
@@ -151,19 +161,15 @@ function plugin(documentId: string) {
         if (u.docChanged) {
           const changed: { from: number; to: number }[] = []
           u.changes.iterChangedRanges((_fa, _ta, from, to) => changed.push({ from, to }))
-          if (this.dirty !== 'all') {
-            let d = this.dirty && { from: u.changes.mapPos(this.dirty.from, -1), to: u.changes.mapPos(this.dirty.to, 1) }
-            for (const c of changed) d = d ? { from: Math.min(d.from, c.from), to: Math.max(d.to, c.to) } : c
-            this.dirty = d
-          }
+          this.dirty = changed.reduce<Stretch>(union, mapStretch(this.dirty, u))
+          this.pending = mapStretch(this.pending, u)
           if (this.held) this.held = { from: u.changes.mapPos(this.held.from, -1), to: u.changes.mapPos(this.held.to, 1) }
           useTypos.getState().set(documentId, typosOf(u.view))
           this.schedule(PAUSE)
         } else if (u.selectionSet && this.held) {
           const head = u.state.selection.main.head
           if (head < this.held.from || head > this.held.to) {
-            const h = this.held
-            this.dirty = this.dirty === 'all' ? 'all' : this.dirty ? { from: Math.min(this.dirty.from, h.from), to: Math.max(this.dirty.to, h.to) } : h
+            this.dirty = union(this.dirty, this.held)
             this.held = null
             this.schedule(PAUSE)
           }
@@ -171,12 +177,13 @@ function plugin(documentId: string) {
       }
       async check() {
         const view = this.view
+        if (!view.dom.isConnected || !(this.dirty || this.pending)) return
         const run = ++this.run
-        if (!view.dom.isConnected || !this.dirty) return
         if (view.composing) return this.schedule(PAUSE)
         const state = view.state
         const doc = state.doc
-        const dirty = this.dirty
+        const dirty = union(this.dirty, this.pending)!
+        this.pending = dirty
         const first = dirty === 'all' ? 1 : doc.lineAt(Math.min(dirty.from, doc.length)).number
         const last = dirty === 'all' ? doc.lines : doc.lineAt(Math.min(dirty.to, doc.length)).number
         this.dirty = null
@@ -188,11 +195,9 @@ function plugin(documentId: string) {
         if (arabicLang) scans.push([ARABIC_WORD, 'arabic', arabicLang])
         let held: { from: number; to: number } | null = null
         const words: { from: number; to: number; word: string; form: string; before: string; script: Script; lang: string }[] = []
+        // Not done: checked again later (the stretch is still pending).
         const requeue = () => {
-          if (run === this.run) {
-            this.dirty = dirty
-            this.schedule(PAUSE)
-          }
+          if (run === this.run) this.schedule(PAUSE)
         }
         let sliceStart = performance.now()
         for (let n = first; n <= last; n++) {
@@ -246,6 +251,7 @@ function plugin(documentId: string) {
         const to = doc.line(last).to
         const keep = dirty === 'all' ? [] : typosOf(view).filter((t) => t.to < from || t.from > to)
         const list = [...keep, ...found].sort((a, b) => a.from - b.from)
+        this.pending = null
         view.dispatch({ effects: setTypos.of(list) })
         useTypos.getState().set(documentId, list)
       }
