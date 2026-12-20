@@ -69,9 +69,7 @@ const typoField = StateField.define<Typo[]>({
   provide: (f) => EditorView.decorations.from(f, (list): DecorationSet => Decoration.set(list.map((t) => typoMark(t).range(t.from, t.to)))),
 })
 
-function skipAt(state: EditorState, pos: number, script: Script, maths: readonly [number, number][]) {
-  // Parsed as far as this word, no further (incremental across calls).
-  const tree = ensureSyntaxTree(state, pos + 1, 50) ?? syntaxTree(state)
+function skipAt(state: EditorState, tree: ReturnType<typeof syntaxTree>, pos: number, script: Script, maths: readonly [number, number][]) {
   for (let n: { name: string; parent: unknown } | null = tree.resolveInner(pos, 1); n; n = n.parent as typeof n) if (SKIP_NODES.has(n.name)) return true
   if (inRanges(maths, pos)) return true
   return script === 'latin' && directionAt(state, pos) === 'rtl'
@@ -241,10 +239,15 @@ function plugin(documentId: string) {
         if (run !== this.run || !view.dom.isConnected) return
         if (view.state.doc !== doc) return requeue()
         const found: Typo[] = []
-        const maths = words.length ? mathsRanges(doc.toString()) : []
-        for (const w of words) {
-          const s = answers.get(key(w))
-          if (s && !skipAt(state, w.from, w.script, maths)) found.push({ from: w.from, to: w.to, word: w.word, fix: s.fixes[0], others: s.fixes.slice(1), sure: s.sure })
+        const marked = words.filter((w) => answers.get(key(w)))
+        // Parsed as far as the last word to mark, in one go (spelling hammer:
+        // parsing word by word, a little further each time, froze the page
+        // for 5 s on a 50,000-word document; at once it takes 30 ms).
+        const tree = marked.length ? (ensureSyntaxTree(state, marked[marked.length - 1].from + 1, 200) ?? syntaxTree(state)) : null
+        const maths = marked.length ? mathsRanges(doc.toString()) : []
+        for (const w of marked) {
+          const s = answers.get(key(w))!
+          if (!skipAt(state, tree!, w.from, w.script, maths)) found.push({ from: w.from, to: w.to, word: w.word, fix: s.fixes[0], others: s.fixes.slice(1), sure: s.sure })
         }
         this.held = held
         const from = doc.line(first).from
