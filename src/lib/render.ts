@@ -4,6 +4,7 @@ import { CODE_GROUPS, findCodeLanguage } from './code'
 import { markSource, unmarkHtml } from './annotatedSource'
 import type { Annotation } from './db'
 import { directionOf, lineDirections, type DirSetting } from './direction'
+import { IMAGE_SCHEME, imageIdsIn, imageUrl } from './imageUrls'
 import { asciiListNumbers } from './listDigits'
 import { diagramHtml, loadDiagrams, type DiagramTheme } from './diagrams'
 import { loadMath, mathExtension } from './math'
@@ -67,11 +68,23 @@ function markFarsiRuns(html: string): string {
 // Everything a document needs that loads asynchronously, loaded before the
 // synchronous parse: code grammars, KaTeX, drawn diagrams.
 async function prepare(md: string, opts: RenderOptions): Promise<Marked> {
-  const [m] = await Promise.all([load(), loadCodeLanguages(md), loadMath(md), loadDiagrams(md, opts.theme ?? 'light')])
+  const [m] = await Promise.all([load(), loadCodeLanguages(md), loadMath(md), loadDiagrams(md, opts.theme ?? 'light'), loadStoredImages(md)])
   return m
 }
 
 const SAFE_HREF = /^(https?:|mailto:|#)/i
+
+// Images pasted into Jot (lib/images.ts), looked up before the parse so the
+// image renderer can stay synchronous. The database loads only for a
+// document that has one.
+async function loadStoredImages(md: string) {
+  if (!imageIdsIn(md).length) return
+  try {
+    await (await import('./images')).loadImages(md)
+  } catch {
+    /* no storage here (tests, a locked-down browser): placeholders */
+  }
+}
 
 // What stands in for an image Jot won't or can't show: its alt text, and
 // why on hover.
@@ -178,14 +191,21 @@ function load(): Promise<Marked> {
         strong({ tokens }) {
           return `<strong>${markFarsiRuns(this.parser.parseInline(tokens))}</strong>`
         },
-        // Images (owner, 2026-12-06): from the web only, as VSCode's preview
-        // — https, or data: inline. Never fetched with a referrer. Anything
-        // else (a local path, http) shows as a quiet placeholder with its
-        // alt text; so does a web image that fails to load (RenderView,
-        // and the PDF waits for each one: lib/export.ts).
+        // Images (owner, 2026-12-06): from the web, as VSCode's preview —
+        // https, or data: inline — and, since round 8, the ones pasted into
+        // Jot (img:<id>, lib/images.ts). Never fetched with a referrer.
+        // Anything else (a local path, http) shows as a quiet placeholder
+        // with its alt text; so does an image that fails to load
+        // (RenderView, and the PDF waits for each one: lib/export.ts).
         image({ href, title, text }) {
-          const src = href.trim()
-          if (/^(https:|data:image\/)/i.test(src)) {
+          let src = href.trim()
+          const stored = IMAGE_SCHEME.exec(src)
+          if (stored) {
+            const url = imageUrl(stored[1])
+            if (!url) return imagePlaceholder(text, src, "this image isn't in this browser's storage")
+            src = url
+          }
+          if (stored || /^(https:|data:image\/)/i.test(src)) {
             const t = title ? ` title="${escape(title)}"` : ''
             return `<img src="${escape(src)}" alt="${escape(text)}"${t} referrerpolicy="no-referrer" decoding="async">`
           }
