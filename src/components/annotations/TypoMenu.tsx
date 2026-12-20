@@ -1,5 +1,6 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { getSettings, updateSettings } from '@/lib/settings'
+import { checkedForm } from '@/lib/spellWords'
 import { cn } from '@/lib/utils'
 import { applyTypo, fixAllTypos, typoMenuView, typosOf } from '@/editor/spelling'
 import { useOverlays } from '@/state/overlays'
@@ -10,7 +11,7 @@ import { useOverlays } from '@/state/overlays'
 
 async function ignore(word: string) {
   const list = (await getSettings()).spellIgnore ?? []
-  const w = word.toLowerCase()
+  const w = checkedForm(word).toLowerCase()
   if (!list.includes(w)) await updateSettings({ spellIgnore: [...list, w] })
 }
 

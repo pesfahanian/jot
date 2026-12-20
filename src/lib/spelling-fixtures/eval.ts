@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { markdownLanguage } from '@codemirror/lang-markdown'
 import { hunspellSpeller } from '@/lib/hunspell'
 import { levelOf, setFrequencies, slipCost, suggestionFor, type Speller } from '@/lib/spelling'
+import { checkedForm, codeLike, inRanges, LATIN_WORD, mathsRanges, SKIP_NODES } from '@/lib/spellWords'
 
 // Measuring the English checker (round 8 spelling run-in, owner: "آب بندی"),
 // shared by the gate (gate.test.ts, every `pnpm test`) and the full report
@@ -111,13 +112,6 @@ export function slips(spell: Speller, count: number, twice: boolean, seed: numbe
   return out
 }
 
-const WORD = /\p{Script=Latin}+(?:['’]\p{Script=Latin}+)*/gu
-const SKIP = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'URL', 'Autolink', 'LinkLabel', 'HTMLTag', 'HTMLBlock', 'CodeText', 'CodeInfo'])
-const codeLike = (text: string, from: number, to: number) => {
-  const before = text[from - 1] ?? ''
-  const after = text[to] ?? ''
-  return /[\\/_@#\d]/.test(before) || /[/_@\d]/.test(after) || (after === '.' && /[A-Za-z]/.test(text[to + 1] ?? '')) || (before === '.' && /[A-Za-z]/.test(text[from - 2] ?? ''))
-}
 const mdFiles = (d: string): string[] =>
   readdirSync(d).flatMap((f) => {
     const p = join(d, f)
@@ -125,24 +119,30 @@ const mdFiles = (d: string): string[] =>
   })
 export function prose(): { word: string; before: string; where: string }[] {
   const out: { word: string; before: string; where: string }[] = []
-  for (const f of [...mdFiles('docs'), 'README.md']) {
-    const text = readFileSync(f, 'utf8')
-    const skip = new Uint8Array(text.length)
-    markdownLanguage.parser.parse(text).iterate({
-      enter: (n) => {
-        if (!SKIP.has(n.name)) return
-        skip.fill(1, n.from, n.to)
-        return false
-      },
-    })
-    let at = 0
-    for (const line of text.split('\n')) {
-      for (const m of line.matchAll(WORD)) {
-        if (skip[at + m.index] || /\$[^$]*$/.test(line.slice(0, m.index)) || codeLike(line, m.index, m.index + m[0].length)) continue
-        out.push({ word: m[0], before: m[0][0] !== m[0][0].toLowerCase() ? line.slice(0, m.index) : '', where: f })
-      }
-      at += line.length + 1
+  for (const f of [...mdFiles('docs'), 'README.md']) out.push(...wordsOf(readFileSync(f, 'utf8'), f))
+  return out
+}
+
+// The words the editor checks in a text (editor/spelling.ts).
+export function wordsOf(text: string, where = ''): { word: string; before: string; where: string }[] {
+  const out: { word: string; before: string; where: string }[] = []
+  const skip = new Uint8Array(text.length)
+  markdownLanguage.parser.parse(text).iterate({
+    enter: (n) => {
+      if (!SKIP_NODES.has(n.name)) return
+      skip.fill(1, n.from, n.to)
+      return false
+    },
+  })
+  const maths = mathsRanges(text)
+  let at = 0
+  for (const line of text.split('\n')) {
+    for (const m of line.matchAll(LATIN_WORD)) {
+      if (skip[at + m.index] || inRanges(maths, at + m.index) || codeLike(line, m.index, m.index + m[0].length)) continue
+      const word = checkedForm(m[0])
+      out.push({ word, before: word[0] !== word[0].toLowerCase() ? line.slice(0, m.index) : '', where })
     }
+    at += line.length + 1
   }
   return out
 }

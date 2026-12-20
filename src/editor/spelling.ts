@@ -5,6 +5,7 @@ import { liveQuery } from 'dexie'
 import { db } from '@/lib/db'
 import { languageFor, scriptOf, type Script } from '@/lib/languages'
 import { checkWords } from '@/lib/speller'
+import { ARABIC_WORD, checkedForm, codeLike, inRanges, LATIN_WORD, mathsRanges, SKIP_NODES } from '@/lib/spellWords'
 import type { Suggestion } from '@/lib/spelling'
 import { usePacks } from '@/state/packs'
 import { useOverlays } from '@/state/overlays'
@@ -28,14 +29,6 @@ import { directionAt } from './direction'
 export const spellingCompartment = new Compartment()
 
 const PAUSE = 600
-// Latin words, apostrophes (straight or curly) and accented letters in them
-// — English too since the round 8 run-in: "doesn’t" was checked as
-// "doesn", "café" as "caf". English checks a–z words only (lib/spelling.ts),
-// so such a word is left alone there; other languages check them.
-const LATIN_WORD = /\p{Script=Latin}+(?:['’]\p{Script=Latin}+)*/gu
-// Farsi and Arabic: letters and their marks, joined by the ZWNJ; never digits.
-const ARABIC_WORD = /(?:(?=\p{Script=Arabic})[\p{L}\p{M}])+(?:\u200c(?:(?=\p{Script=Arabic})[\p{L}\p{M}])+)*/gu
-const SKIP = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'URL', 'Autolink', 'LinkLabel', 'HTMLTag', 'HTMLBlock', 'CodeText', 'CodeInfo'])
 
 // Words the person chose to ignore and the default Latin language
 // (settings), and the installed packs, kept current for the check.
@@ -76,19 +69,12 @@ const typoField = StateField.define<Typo[]>({
   provide: (f) => EditorView.decorations.from(f, (list): DecorationSet => Decoration.set(list.map((t) => typoMark(t).range(t.from, t.to)))),
 })
 
-function skipAt(state: EditorState, pos: number, script: Script) {
+function skipAt(state: EditorState, pos: number, script: Script, maths: readonly [number, number][]) {
   // Parsed as far as this word, no further (incremental across calls).
   const tree = ensureSyntaxTree(state, pos + 1, 50) ?? syntaxTree(state)
-  for (let n: { name: string; parent: unknown } | null = tree.resolveInner(pos, 1); n; n = n.parent as typeof n) if (SKIP.has(n.name)) return true
-  const line = state.doc.lineAt(pos)
-  if (/\$[^$]*$/.test(line.text.slice(0, pos - line.from))) return true
+  for (let n: { name: string; parent: unknown } | null = tree.resolveInner(pos, 1); n; n = n.parent as typeof n) if (SKIP_NODES.has(n.name)) return true
+  if (inRanges(maths, pos)) return true
   return script === 'latin' && directionAt(state, pos) === 'rtl'
-}
-
-const codeLike = (text: string, from: number, to: number) => {
-  const before = text[from - 1] ?? ''
-  const after = text[to] ?? ''
-  return /[\\/_@#\d]/.test(before) || /[/_@\d]/.test(after) || (after === '.' && /[A-Za-z]/.test(text[to + 1] ?? '')) || (before === '.' && /[A-Za-z]/.test(text[from - 2] ?? ''))
 }
 
 export const typosOf = (view: EditorView) => view.state.field(typoField, false) ?? []
@@ -201,7 +187,7 @@ function plugin(documentId: string) {
         if (latinLang) scans.push([LATIN_WORD, 'latin', latinLang])
         if (arabicLang) scans.push([ARABIC_WORD, 'arabic', arabicLang])
         let held: { from: number; to: number } | null = null
-        const words: { from: number; to: number; word: string; before: string; script: Script; lang: string }[] = []
+        const words: { from: number; to: number; word: string; form: string; before: string; script: Script; lang: string }[] = []
         const requeue = () => {
           if (run === this.run) {
             this.dirty = dirty
@@ -226,33 +212,34 @@ function plugin(documentId: string) {
                 held = { from, to }
                 continue
               }
-              // A LaTeX-style command (\newpage), not a word; nor one glued to a
-              // slash, underscore, digit or a file name's dot (Cmd/Ctrl,
-              // snake_case, file.ts) — code-like, left alone as code is.
               if (codeLike(line.text, m.index, m.index + m[0].length)) continue
-              if (ignored.has(m[0].toLowerCase())) continue
-              if (script === 'latin' && scriptOf(m[0]) !== 'latin') continue
+              // Latin words as the dictionaries spell them (NFC); Farsi and
+              // Arabic exactly as typed, as their packs expect.
+              const form = script === 'latin' ? checkedForm(m[0]) : m[0]
+              if (ignored.has(form.toLowerCase())) continue
+              if (script === 'latin' && scriptOf(form) !== 'latin') continue
               // Where it sits on its line matters only for a capitalised word.
-              const before = m[0][0] !== m[0][0].toLowerCase() ? line.text.slice(0, m.index) : ''
-              words.push({ from, to, word: m[0], before, script, lang })
+              const before = form[0] !== form[0].toLowerCase() ? line.text.slice(0, m.index) : ''
+              words.push({ from, to, word: m[0], form, before, script, lang })
             }
           }
         }
         // One request per language, each distinct word once.
         const answers = new Map<string, Suggestion | null>()
-        const key = (w: { word: string; before: string; lang: string }) => `${w.lang}\u0000${w.word}\u0000${w.before}`
+        const key = (w: { form: string; before: string; lang: string }) => `${w.lang}\u0000${w.form}\u0000${w.before}`
         for (const lang of new Set(words.map((w) => w.lang))) {
-          const items = [...new Map(words.filter((w) => w.lang === lang).map((w) => [key(w), { word: w.word, before: w.before }])).values()]
+          const items = [...new Map(words.filter((w) => w.lang === lang).map((w) => [key(w), { word: w.form, before: w.before }])).values()]
           const results = await checkWords(lang, items)
           if (!results) continue
-          items.forEach((it, i) => answers.set(key({ ...it, lang }), results[i]))
+          items.forEach((it, i) => answers.set(key({ form: it.word, before: it.before, lang }), results[i]))
         }
         if (run !== this.run || !view.dom.isConnected) return
         if (view.state.doc !== doc) return requeue()
         const found: Typo[] = []
+        const maths = words.length ? mathsRanges(doc.toString()) : []
         for (const w of words) {
           const s = answers.get(key(w))
-          if (s && !skipAt(state, w.from, w.script)) found.push({ from: w.from, to: w.to, word: w.word, fix: s.fixes[0], others: s.fixes.slice(1), sure: s.sure })
+          if (s && !skipAt(state, w.from, w.script, maths)) found.push({ from: w.from, to: w.to, word: w.word, fix: s.fixes[0], others: s.fixes.slice(1), sure: s.sure })
         }
         this.held = held
         const from = doc.line(first).from
