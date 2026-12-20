@@ -28,9 +28,10 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 ## Images: paste and drop (owner, 2026-12-20; branch `images`)
 
 - **Paste an image, or drop an image file on the editor**, and it goes into the text where the cursor is (or where it's dropped). Copied from a web page, it keeps its address: `![alt](https://…)`, nothing stored. Anything else (a screenshot, an image from Preview or Finder) is kept in the browser, in a new `images` table, and the text gets a short reference: `![alt](img:<id>)`, the id the start of the image's SHA-256, so the same image pasted twice is stored once. A paste that carries text as well (spreadsheet cells, a word processor's passage) pastes the text, as before.
-- **Shown** in the rendered view and the PDF; one not in this browser's storage is the dashed placeholder, saying so. **Dimmed** in the editor, as the macros are (owner's call: no thumbnail in the editor).
+- **Shown** in the rendered view and the PDF; one not in this browser's storage is the dashed placeholder, saying so. **Dimmed** in the editor, as the macros are.
 - **Backup** carries them: `images/<id>.<ext>` in the .zip, restored with the documents. **Markdown export** keeps the reference as it is (owner: link only).
 - **Up to 10 MB** an image; larger ones aren't added, with a notice. **Clean-up:** once a session, 20 s after Jot opens, images no document refers to go — only ones stored before the session began, so undo within a session always gets its image back.
+- **Previews in the editor** (owner, the same day, reversing the first call): a small preview, at most 160px tall, under each line with an image in it, stored or web, side by side when a line has several, on the right in a right-to-left line. The reference above it is unchanged; the cursor goes round the preview, and copy, search and counts don't see it; a click on it puts the cursor at the end of its line. A missing or broken image shows nothing there. Settings → editor → "image previews", on by default. Scroll sync checked with previews in a long document. Once merged with `round-8`, check an image on a folded section's last line stays hidden.
 - Dropping several .md files already made one document each (owner checked: it works).
 
 ## Round 7: features (owner, 2026-12-09; branch `round-7`)

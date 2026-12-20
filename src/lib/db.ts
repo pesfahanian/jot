@@ -51,6 +51,9 @@ export interface Settings {
   // Animations (round 4, motion spec); on unless turned off. The system's
   // reduced-motion request turns them off regardless.
   animations?: boolean
+  // Small previews of images under their lines in the editor (owner, round
+  // 8); on unless turned off.
+  imagePreviews?: boolean
   // Tables narrower than the page centred in the rendered view and the PDF
   // (owner, 2026-10-31); on unless turned off. (Headings: \center, since
   // 2026-11-27.)

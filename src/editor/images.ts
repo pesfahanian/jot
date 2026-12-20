@@ -1,8 +1,9 @@
-import { Prec } from '@codemirror/state'
-import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
+import { Compartment, Prec, StateField, type EditorState } from '@codemirror/state'
+import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { RangeSetBuilder } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
-import { MAX_IMAGE_BYTES } from '@/lib/imageUrls'
+import { directionOf } from '@/lib/direction'
+import { IMAGE_SCHEME, MAX_IMAGE_BYTES, imageUrl } from '@/lib/imageUrls'
 import { useWorkspace } from '@/state/workspace'
 
 // Pasting or dropping an image into the editor (owner, round 8). An image
@@ -119,3 +120,108 @@ const storedRefPlugin = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 )
 export const storedImageRefs = [storedRefPlugin, dimTheme]
+
+// Previews (owner, round 8): under a line with images in it, each one small
+// — at most 160px tall — stored ones and web ones alike; the reference
+// above it stays as it is. Not text: the cursor goes round it, and copying,
+// search and counts never see it. A click on it puts the cursor at the end
+// of its line. An image that's missing or won't load shows nothing here
+// (the rendered view has the placeholder). A setting, on unless turned off
+// (settings → editor).
+const IMAGE_REF = /!\[[^\]\n]*\]\(\s*<?(img:[a-z0-9]+|https:\/\/[^\s)>]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/gi
+
+class Previews extends WidgetType {
+  readonly srcs: string[]
+  readonly rtl: boolean
+  constructor(srcs: string[], rtl: boolean) {
+    super()
+    this.srcs = srcs
+    this.rtl = rtl
+  }
+  eq(other: Previews) {
+    return other.rtl === this.rtl && other.srcs.join('\n') === this.srcs.join('\n')
+  }
+  toDOM(view: EditorView) {
+    const row = document.createElement('div')
+    row.className = 'cm-jot-previews'
+    if (this.rtl) row.dir = 'rtl'
+    row.setAttribute('aria-hidden', 'true')
+    for (const src of this.srcs) {
+      const img = document.createElement('img')
+      img.alt = ''
+      img.decoding = 'async'
+      img.referrerPolicy = 'no-referrer'
+      img.draggable = false
+      img.hidden = true
+      img.addEventListener('load', () => ((img.hidden = false), view.requestMeasure()))
+      img.addEventListener('error', () => ((img.hidden = true), view.requestMeasure()))
+      row.append(img)
+      const stored = IMAGE_SCHEME.exec(src)
+      if (!stored) {
+        img.src = src
+        continue
+      }
+      const url = imageUrl(stored[1])
+      if (url) img.src = url
+      else if (url === undefined)
+        void import('@/lib/images')
+          .then(({ loadImages }) => loadImages(`](${src})`))
+          .then(() => {
+            const loaded = imageUrl(stored[1])
+            if (loaded) img.src = loaded
+          })
+    }
+    row.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      const pos = view.posAtDOM(row)
+      const line = view.state.doc.lineAt(Math.max(0, Math.min(pos, view.state.doc.length)))
+      view.dispatch({ selection: { anchor: line.to } })
+      view.focus()
+    })
+    return row
+  }
+  // Clicks are this widget's own (above); the editor leaves them alone.
+  ignoreEvent() {
+    return true
+  }
+}
+
+function previews(state: EditorState): DecorationSet {
+  const text = state.doc.toString()
+  if (!text.includes('](')) return Decoration.none
+  const tree = syntaxTree(state)
+  const byLine = new Map<number, string[]>()
+  for (const m of text.matchAll(IMAGE_REF)) {
+    if (/Code/.test(tree.resolveInner(m.index!, 1).name)) continue
+    const line = state.doc.lineAt(m.index!)
+    const list = byLine.get(line.number) ?? []
+    list.push(m[1].replace(/^img:/i, 'img:'))
+    byLine.set(line.number, list)
+  }
+  const builder = new RangeSetBuilder<Decoration>()
+  for (const [n, srcs] of byLine) {
+    const line = state.doc.line(n)
+    builder.add(line.to, line.to, Decoration.widget({ widget: new Previews(srcs, directionOf(line.text) === 'rtl'), block: true, side: 1 }))
+  }
+  return builder.finish()
+}
+
+const previewField = StateField.define<DecorationSet>({
+  create: previews,
+  update(deco, tr) {
+    return tr.docChanged || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? previews(tr.state) : deco
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
+
+const previewTheme = EditorView.baseTheme({
+  '.cm-jot-previews': { display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '4px 0 6px', cursor: 'pointer' },
+  '.cm-jot-previews img': { display: 'block', maxHeight: '160px', maxWidth: '100%', borderRadius: '4px', objectFit: 'contain' },
+  '.cm-jot-previews img[hidden]': { display: 'none' },
+  // Nothing loaded (missing, broken, still on its way): no gap either.
+  '.cm-jot-previews:not(:has(img:not([hidden])))': { display: 'none' },
+})
+
+export const previewCompartment = new Compartment()
+export const previewsFor = (on: boolean) => (on ? [previewField, previewTheme] : [])
+
