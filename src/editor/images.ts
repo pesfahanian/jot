@@ -1,7 +1,7 @@
 import { Compartment, Prec, StateField, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { RangeSetBuilder } from '@codemirror/state'
-import { syntaxTree } from '@codemirror/language'
+import { foldedRanges, syntaxTree } from '@codemirror/language'
 import { directionOf } from '@/lib/direction'
 import { IMAGE_SCHEME, MAX_IMAGE_BYTES, imageUrl } from '@/lib/imageUrls'
 import { useWorkspace } from '@/state/workspace'
@@ -199,8 +199,16 @@ function previews(state: EditorState): DecorationSet {
     byLine.set(line.number, list)
   }
   const builder = new RangeSetBuilder<Decoration>()
+  // A folded section hides its previews: the fold ends where its last line
+  // does, so a preview there would sit outside it.
+  const folded = foldedRanges(state)
   for (const [n, srcs] of byLine) {
     const line = state.doc.line(n)
+    let hidden = false
+    folded.between(line.to, line.to, (from, to) => {
+      if (from < line.to && to >= line.to) hidden = true
+    })
+    if (hidden) continue
     builder.add(line.to, line.to, Decoration.widget({ widget: new Previews(srcs, directionOf(line.text) === 'rtl'), block: true, side: 1 }))
   }
   return builder.finish()
@@ -209,7 +217,8 @@ function previews(state: EditorState): DecorationSet {
 const previewField = StateField.define<DecorationSet>({
   create: previews,
   update(deco, tr) {
-    return tr.docChanged || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? previews(tr.state) : deco
+    const changed = tr.docChanged || syntaxTree(tr.startState) !== syntaxTree(tr.state) || foldedRanges(tr.startState) !== foldedRanges(tr.state)
+    return changed ? previews(tr.state) : deco
   },
   provide: (f) => EditorView.decorations.from(f),
 })
