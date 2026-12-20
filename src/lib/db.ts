@@ -160,12 +160,24 @@ export interface Annotation {
   updatedAt: number
 }
 
+// An image pasted or dropped into a document (owner, round 8): kept here,
+// never in the markdown, which refers to it as ![alt](img:<id>). The id is
+// the start of the image's SHA-256, so the same image stored twice — pasted
+// again, or a backup restored twice — is one record (lib/images.ts).
+export interface StoredImage {
+  id: string
+  type: string
+  data: Blob
+  createdAt: number
+}
+
 export const db = new Dexie('jot') as Dexie & {
   documents: EntityTable<JotDocument, 'id'>
   settings: EntityTable<Settings, 'id'>
   workspace: EntityTable<Workspace, 'id'>
   comparisons: EntityTable<Comparison, 'id'>
   annotations: EntityTable<Annotation, 'id'>
+  images: EntityTable<StoredImage, 'id'>
 }
 
 db.version(1).stores({
@@ -209,3 +221,8 @@ db.version(7)
       delete s.models
     })
   })
+
+// Pasted and dropped images (round 8).
+db.version(8).stores({
+  images: 'id',
+})

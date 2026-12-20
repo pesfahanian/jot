@@ -6,6 +6,7 @@ import { useAnnotations } from './annotations'
 import { useWorkspace } from './workspace'
 import { openContent } from '@/editor/sessions'
 import { requestPersistence } from '@/lib/storage'
+import { imageIdsIn } from '@/lib/imageUrls'
 
 // Document-level actions shared by the sidebar, tabs and menus.
 
@@ -141,8 +142,14 @@ export async function importFiles(files: FileList | File[]): Promise<number> {
       last = await createDocument({ title: f.name.replace(IMPORTABLE, ''), content: await f.text() })
       count++
     } else if (/\.zip$/i.test(f.name)) {
-      const { unpackWorkspace } = await import('@/lib/backup')
-      for (const { annotations, ...d } of await unpackWorkspace(new Uint8Array(await f.arrayBuffer()))) {
+      const { unpackBackup } = await import('@/lib/backup')
+      const { documents, images } = await unpackBackup(new Uint8Array(await f.arrayBuffer()))
+      // Stored images first, so the documents render with them. One already
+      // here (the same id is the same image) stays as it is.
+      const have = new Set(await db.images.where('id').anyOf(images.map((i) => i.id)).primaryKeys())
+      const fresh = images.filter((i) => !have.has(i.id))
+      if (fresh.length) await db.images.bulkPut(fresh.map((i) => ({ id: i.id, type: i.type, data: new Blob([i.bytes as BlobPart], { type: i.type }), createdAt: Date.now() })))
+      for (const { annotations, ...d } of documents) {
         last = { ...d, id: crypto.randomUUID() }
         await restoreDocument(last)
         const documentId = last.id
@@ -189,7 +196,11 @@ export async function exportWorkspace(): Promise<void> {
   // Annotations as they stand: an open document's live list, else stored.
   const live = useAnnotations.getState().byDoc
   const annotations = [...(await db.annotations.toArray()).filter((a) => !live[a.documentId]), ...Object.values(live).flat()]
-  const bytes = await packWorkspace(docs, Date.now(), annotations)
+  // Stored images (lib/images.ts) that a document refers to.
+  const ids = [...new Set(docs.flatMap((d) => imageIdsIn(d.content)))]
+  const stored = (await db.images.bulkGet(ids)).filter((i) => !!i)
+  const images = await Promise.all(stored.map(async (i) => ({ id: i.id, type: i.type, bytes: new Uint8Array(await i.data.arrayBuffer()) })))
+  const bytes = await packWorkspace(docs, Date.now(), annotations, images)
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/zip' }))
   const a = document.createElement('a')
   a.href = url

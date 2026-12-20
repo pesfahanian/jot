@@ -25,6 +25,7 @@ import { spellingCompartment, spellingFor } from './spelling'
 import { pageBreaksExtension } from './pageBreaks'
 import { placeFor, rememberPlace, topLine } from './viewPlace'
 import { cutEmptyLastLine, declineFileDrops, wrapSelection, editorKeymap } from './keymap'
+import { imageInput, storedImageRefs } from './images'
 import { macroCompletion } from './macros'
 import { getSession } from './sessions'
 import { codeBlockGround, jotEditorTheme } from './theme'
@@ -129,7 +130,9 @@ export function Editor({ documentId, initialContent, paneId, focused }: EditorPr
           keymap.of(editorKeymap),
           cutEmptyLastLine,
           wrapSelection,
+          imageInput,
           declineFileDrops,
+          storedImageRefs,
           jotEditorTheme,
           minimapCompartment.of(minimapFor(minimapRef.current)),
           spellingCompartment.of(spellingFor(spellingRef.current, documentId)),

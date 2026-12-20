@@ -162,6 +162,17 @@ export function Shell({ docs }: { docs: JotDocument[] }) {
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [])
 
+  // Stored images no document uses any more (lib/images.ts) go, once, a
+  // little after Jot opens.
+  useEffect(() => {
+    const started = Date.now()
+    const timer = setTimeout(() => {
+      const toast = useWorkspace.getState().toast
+      void import('@/lib/images').then(({ sweepImages }) => sweepImages(started, toast?.kind === 'deleted' ? [toast.entry.doc.content] : []))
+    }, 20_000)
+    return () => clearTimeout(timer)
+  }, [])
+
   // Drop .md files anywhere to import them (6d).
   useEffect(() => {
     const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files')

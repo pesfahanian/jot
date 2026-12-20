@@ -8,6 +8,9 @@ import type { Annotation, JotDocument, TagColor } from './db'
 // backup file gets passed around. (Backups from the AI suite's time carry
 // a "chat" per document; it's ignored.)
 //
+// Images pasted into Jot (lib/images.ts) go in images/<id>.<ext>, the
+// documents' img:<id> references unchanged.
+//
 // Importing adds the documents alongside what's already there; it never
 // replaces anything. The zip library loads only when a backup is made or
 // read.
@@ -57,7 +60,18 @@ export function backupName(now = new Date()): string {
   return `jot-workspace-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`
 }
 
-export async function packWorkspace(docs: JotDocument[], exportedAt = Date.now(), annotations: Annotation[] = []): Promise<Uint8Array> {
+// A stored image as the backup holds it.
+export interface BackupImage {
+  id: string
+  type: string
+  bytes: Uint8Array
+}
+
+const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'image/bmp': 'bmp', 'image/tiff': 'tiff', 'image/heic': 'heic' }
+const TYPE = Object.fromEntries(Object.entries(EXT).map(([t, e]) => [e, t]))
+const IMAGE_PATH = /^images\/([a-z0-9]+)\.([a-z0-9]+)$/i
+
+export async function packWorkspace(docs: JotDocument[], exportedAt = Date.now(), annotations: Annotation[] = [], images: BackupImage[] = []): Promise<Uint8Array> {
   const { zipSync, strToU8 } = await import('fflate')
   const paths = zipPaths(docs.map((d) => d.title))
   const files: Record<string, Uint8Array> = {}
@@ -69,6 +83,7 @@ export async function packWorkspace(docs: JotDocument[], exportedAt = Date.now()
       .map((a) => ({ kind: a.kind, color: a.color, from: a.from, to: a.to, quote: a.quote, body: a.body, createdAt: a.createdAt, updatedAt: a.updatedAt }))
     manifest.documents.push({ path: paths[i], title: d.title, color: d.color, pinned: d.pinned, createdAt: d.createdAt, updatedAt: d.updatedAt, ...(own.length ? { annotations: own } : {}) })
   })
+  for (const img of images) files[`images/${img.id}.${EXT[img.type] ?? 'bin'}`] = img.bytes
   files[MANIFEST] = strToU8(JSON.stringify(manifest, null, 2))
   return zipSync(files)
 }
@@ -84,8 +99,18 @@ const validAnnotation = (a: unknown): a is BackupAnnotation => {
 // anywhere), every .md / .markdown / .txt file comes in, titled after its
 // path. Anything else in the zip is ignored.
 export async function unpackWorkspace(bytes: Uint8Array, now = Date.now()): Promise<ImportedDocument[]> {
+  return (await unpackBackup(bytes, now)).documents
+}
+
+// The documents and the stored images (images/<id>.<ext>) in a backup.
+export async function unpackBackup(bytes: Uint8Array, now = Date.now()): Promise<{ documents: ImportedDocument[]; images: BackupImage[] }> {
   const { unzipSync, strFromU8 } = await import('fflate')
   const files = unzipSync(bytes)
+  const images: BackupImage[] = []
+  for (const [path, data] of Object.entries(files)) {
+    const m = IMAGE_PATH.exec(path)
+    if (m && TYPE[m[2].toLowerCase()]) images.push({ id: m[1].toLowerCase(), type: TYPE[m[2].toLowerCase()], bytes: data })
+  }
   let entries: Partial<ManifestEntry>[] = []
   try {
     const m = JSON.parse(strFromU8(files[MANIFEST])) as Partial<Manifest>
@@ -109,5 +134,5 @@ export async function unpackWorkspace(bytes: Uint8Array, now = Date.now()): Prom
       ...(Array.isArray(e?.annotations) ? { annotations: e.annotations.filter(validAnnotation) } : {}),
     })
   }
-  return docs
+  return { documents: docs, images }
 }

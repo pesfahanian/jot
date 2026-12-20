@@ -25,6 +25,14 @@ Phase 14 runs as two parallel tracks — building the quick items while the desi
 | **17: AI mode** ✓ (built 2026-10-20, branch `phase-17`; prompts tested against a stubbed provider only — live tuning with a real key still open) | The mode and its transition; chat with local per-document history (deleted with the document, kept through undo; in the zip — lean yes); AI notes queued and sent Claude Design style, personal notes by switch; a proposals prompt (edits anchored like review flags) and one results screen for every run, the style review folded in, with the review / diff switch (as decided / all accepted); full translation to a new side-by-side document | 14b, 16 (notes); prompt work: proposals and translation (Farsi ↔ English), token budgets for document + history |
 | **Later** | ~~Telemetry~~ done 2026-11-16 (Cloudflare Web Analytics, polish round 3); premium tier (own big decision — needs a backend; its AI premise went with the AI suite on 2026-11-15); Jot's own autocomplete | — |
 
+## Images: paste and drop (owner, 2026-12-20; branch `images`)
+
+- **Paste an image, or drop an image file on the editor**, and it goes into the text where the cursor is (or where it's dropped). Copied from a web page, it keeps its address: `![alt](https://…)`, nothing stored. Anything else (a screenshot, an image from Preview or Finder) is kept in the browser, in a new `images` table, and the text gets a short reference: `![alt](img:<id>)`, the id the start of the image's SHA-256, so the same image pasted twice is stored once. A paste that carries text as well (spreadsheet cells, a word processor's passage) pastes the text, as before.
+- **Shown** in the rendered view and the PDF; one not in this browser's storage is the dashed placeholder, saying so. **Dimmed** in the editor, as the macros are (owner's call: no thumbnail in the editor).
+- **Backup** carries them: `images/<id>.<ext>` in the .zip, restored with the documents. **Markdown export** keeps the reference as it is (owner: link only).
+- **Up to 10 MB** an image; larger ones aren't added, with a notice. **Clean-up:** once a session, 20 s after Jot opens, images no document refers to go — only ones stored before the session began, so undo within a session always gets its image back.
+- Dropping several .md files already made one document each (owner checked: it works).
+
 ## Round 7: features (owner, 2026-12-09; branch `round-7`)
 
 - **The sidebar toggle sits before the wordmark**, laid out exactly as it starts the first pane's tab strip while the sidebar is hidden, so toggle and wordmark stay on the same pixels when it hides or comes back.
