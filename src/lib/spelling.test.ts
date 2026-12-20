@@ -93,6 +93,8 @@ describe('spelling hard cases', () => {
   })
   it('knows plurals and modern words the SCOWL lists lacked', () => {
     for (const w of ['durations', 'dialogs', 'workspaces', 'backend', 'debounce', 'minimap', 'roadmap', 'tooltip', 'memoised']) expect(suggestionFor(spell, w, ''), w).toBeNull()
+    // Spelling hammer: "fix" changed formatter, deps and avif; json, yaml as acronyms.
+    for (const w of ['formatter', 'deps', 'avif', 'minifier', 'transpiled', 'deserialized', 'hostname', 'json', 'yaml', 'stdout']) expect(suggestionFor(spell, w, ''), w).toBeNull()
   })
 })
 

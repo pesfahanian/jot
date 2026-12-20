@@ -1,4 +1,4 @@
-58775
+58894
 0/nm
 0th/pt
 1/n1
@@ -1621,6 +1621,7 @@ CCTV
 CCU
 CD/SM
 CDC
+CDN
 CDT
 CEO/M
 CF
@@ -1645,6 +1646,7 @@ CPU/M
 CRT/SM
 CSS/M
 CST/M
+CSV
 CT/M
 CV
 CVS/M
@@ -4845,6 +4847,7 @@ JD
 JFK/M
 JP
 JPEG
+JSON
 JV
 Jack/M
 Jackie/M
@@ -8611,6 +8614,8 @@ SC/M
 SCSI/M
 SD
 SDI
+SDK
+SDKs
 SE/M
 SEATO
 SEC/M
@@ -8634,6 +8639,7 @@ SRO
 SS
 SSA
 SSE/M
+SSL
 SSS
 SST
 SSW/M
@@ -9497,6 +9503,7 @@ TA
 TARP
 TB/M
 TBA
+TCP
 TD
 TDD
 TEFL
@@ -9509,11 +9516,14 @@ TGIF
 THC
 TKO/M
 TLC/M
+TLS
 TM
 TN
 TNT/M
 TOEFL
+TOML
 TQM
+TSV
 TV/SM
 TVA
 TWA/M
@@ -9996,6 +10006,7 @@ UAR
 UAW
 UBS/M
 UCLA/M
+UDP
 UFO/SM
 UHF/M
 UK/M
@@ -10007,6 +10018,8 @@ UNIX/M
 UPC
 UPI/M
 UPS/M
+URI
+URIs
 URL/S
 US/M
 USA/M
@@ -10024,6 +10037,7 @@ USS
 USSR/M
 UT/M
 UTC
+UTF
 UV/M
 Ubangi/M
 Ubuntu/M
@@ -10620,6 +10634,7 @@ Xmas/MS
 Xochipilli/M
 Xuzhou/M
 Y/M
+YAML
 YMCA/M
 YMHA
 YMMV
@@ -13494,6 +13509,7 @@ auspiciousness/M
 austere/RYT
 austerity/SM
 austral
+auth
 authentic/IU
 authentically
 authenticate/XGNDS
@@ -13615,6 +13631,7 @@ aviatrices
 aviatrix/MS
 avid/Y
 avidity/M
+avif
 avionic/S
 avionics/M
 avitaminosis/M
@@ -13761,6 +13778,7 @@ backlog/MS
 backlogged
 backlogging
 backlogs
+backoff
 backpack/ZGMDRS
 backpacker/M
 backpacking/M
@@ -16336,6 +16354,8 @@ buncoed
 buncoing
 buncos
 bundle/DSMG
+bundler
+bundlers
 bung/MDGS
 bungalow/MS
 bungee/SM
@@ -16967,6 +16987,8 @@ capsulizing
 capt
 captain/SMDG
 captaincy/SM
+captcha
+captchas
 caption/SMDG
 captious/YP
 captiously
@@ -17662,6 +17684,8 @@ changelogs
 changeover/SM
 changer/M
 changers
+changeset
+changesets
 changing/U
 channel/GSMD
 channel/SM
@@ -19327,6 +19351,7 @@ compo/S
 component/SM
 comport/LSGD
 comportment/M
+composable
 compose/AECGSD
 composedly
 composer/MS
@@ -20237,6 +20262,8 @@ coronavirus/MS
 coroner/MS
 coronet/MS
 coroneted
+coroutine
+coroutines
 corp
 corpora
 corporal/SM
@@ -21031,6 +21058,7 @@ crypt/SM
 cryptanalysis
 cryptic
 cryptically
+crypto
 cryptocurrency/SM
 cryptogram/SM
 cryptographer/SM
@@ -22149,6 +22177,7 @@ depressurisation
 depressurization
 deprive/GDS
 deprogramming
+deps
 depth/M
 depths
 deputation/MS
@@ -22217,6 +22246,14 @@ descry/GDS
 desecrate/DSGN
 desecration/M
 deselection
+deserialisation
+deserialise
+deserialised
+deserialization
+deserialize
+deserialized
+deserializes
+deserializing
 desert/SDRZGM
 deserter/M
 desertification
@@ -23633,6 +23670,7 @@ dropkick/MS
 dropkicks
 droplet/SM
 dropout/SM
+droppable
 dropped
 dropper/SM
 dropping/S
@@ -23989,6 +24027,8 @@ eavesdropper/SM
 eavesdropping
 ebb/SMDG
 ebony/SM
+ebook
+ebooks
 ebullience/M
 ebullient/Y
 ebulliently
@@ -24093,6 +24133,7 @@ editorialise/DSG
 editorialize/DSG
 editorship/M
 editorships
+edtech
 educ
 educability/M
 educable/I
@@ -24896,11 +24937,13 @@ entryphone/S
 entryphones
 entryway/MS
 entwine/DSG
+enum
 enumerable
 enumerate/DSGNX
 enumeration/M
 enumerator/SM
 enumerators
+enums
 enunciate/DSGN
 enunciation/M
 enuresis/M
@@ -27116,6 +27159,7 @@ focal/Y
 focally
 focus's
 focus/ADSG
+focusable
 focused/U
 fodder/SM
 foe/SM
@@ -27418,6 +27462,8 @@ formalize/GDS
 format/SMV
 formation/CFASM
 formatted/A
+formatter
+formatters
 formatting/M
 formed/U
 former/FIAM
@@ -27631,6 +27677,7 @@ freeman/M
 freemasonries
 freemasonry
 freemen
+freemium
 freephone
 freesia/S
 freesias
@@ -27871,6 +27918,7 @@ fullback/MS
 fuller/M
 fullers
 fullness/M
+fullstack
 fully
 fulminate/DSXGN
 fulmination/M
@@ -30027,7 +30075,10 @@ harvest/SMDRZG
 harvested/U
 harvester/M
 hash/AMDSG
+hashable
 hashish/M
+hashtable
+hashtables
 hashtag/SM
 hashtags
 hasn't
@@ -31073,6 +31124,8 @@ hostile/MYS
 hostilities/M
 hostility/SM
 hostler/MS
+hostname
+hostnames
 hot/SYP
 hotbed/MS
 hotblooded
@@ -33291,6 +33344,7 @@ itemise/GDS
 itemization/M
 itemize/GDS
 iterable
+iterables
 iterate/AXGNVDS
 iteration/AM
 iterator/S
@@ -33741,6 +33795,7 @@ kaleidoscopic
 kaleidoscopically
 kamikaze/MS
 kana
+kanban
 kangaroo/MS
 kanji
 kaolin/M
@@ -36604,10 +36659,12 @@ meme/MS
 memento/MS
 memo/MS
 memoir/MS
+memoisation
 memoise
 memoised
 memoises
 memoising
+memoization
 memoize
 memoized
 memoizes
@@ -36706,6 +36763,7 @@ meretriciously
 meretriciousness/M
 merganser/MS
 merge/DRSZG
+mergeable
 merger/M
 meridian/MS
 meringue/MS
@@ -37159,6 +37217,8 @@ minicabs
 minicam/MS
 minicomputer/SM
 minified
+minifier
+minifiers
 minifloppies
 minify
 minim/SM
@@ -37462,6 +37522,7 @@ mitzvah
 mix/ZGMDRSB
 mixed/U
 mixer/M
+mixins
 mixture/SM
 mixup
 mixups
@@ -37753,6 +37814,7 @@ monopolizers
 monopoly/SM
 monorail/MS
 monorepo
+monorepos
 monosyllabic
 monosyllable/MS
 monotheism/M
@@ -38296,6 +38358,7 @@ mutationally
 mute/MYTGDRSPB
 muteness/M
 mutex
+mutexes
 mutilate/DSGNX
 mutilation/M
 mutilator/SM
@@ -39484,6 +39547,7 @@ nowt
 noxious
 noxiously
 nozzle/MS
+npm
 nu/SM
 nuance/MDS
 nub/SM
@@ -39518,6 +39582,7 @@ nugget/SM
 nuisance/MS
 nuke/MGDS
 null/S
+nullable
 nullification/M
 nullify/NDSG
 nullity/M
@@ -39872,6 +39937,7 @@ of
 off/SZGDRJ
 offal/M
 offbeat/MS
+offboarding
 offence/MS
 offend/ZGDRS
 offender/M
@@ -41313,6 +41379,7 @@ paramilitary/SM
 paramount
 paramountcy
 paramour/SM
+params
 paranoia/M
 paranoiac/MS
 paranoiacs
@@ -41434,6 +41501,7 @@ parry/GDSM
 parsable
 parse/DRSG
 parsec/MS
+parsers
 parsimonious/Y
 parsimoniously
 parsimony/M
@@ -44295,6 +44363,8 @@ proffer/GMDS
 proficiencies
 proficiency/M
 proficient/MYS
+profiler
+profilers
 profit/BGD
 profitability/M
 profitable/U
@@ -45368,6 +45438,7 @@ raise/MZGDRS
 raiser/M
 raisers
 raisin/SM
+raison
 rajah/M
 rajahs
 rake/MGDS
@@ -45618,6 +45689,7 @@ readiness/M
 reading/M
 readme
 readmitted
+readonly
 readout/SM
 ready/DRSTGP
 reafforestation
@@ -45661,6 +45733,10 @@ reauthorise/S
 reauthorises
 reauthorized
 reauthorizing
+rebase
+rebased
+rebases
+rebasing
 rebate/M
 rebel/MS
 rebellion/MS
@@ -45918,6 +45994,10 @@ referred
 referrer/SM
 referrers
 referring
+refetch
+refetched
+refetches
+refetching
 reffed
 reffing
 refill/BM
@@ -46002,6 +46082,7 @@ regency/SM
 regeneracy/M
 regenerate/V
 regex/M
+regexes
 regexp/S
 reggae/M
 regicidal
@@ -46393,6 +46474,7 @@ rerecording
 rerecords
 rerender
 rerendered
+rerendering
 rerenders
 rerunning
 resale/B
@@ -47567,6 +47649,7 @@ sandbar/SM
 sandblast/ZGMDRS
 sandblaster/M
 sandbox/MS
+sandboxed
 sandcastle/MS
 sander/M
 sandhog/SM
@@ -47761,6 +47844,7 @@ scabrous
 scabrously
 scad/MS
 scaffold/SMG
+scaffolded
 scaffolding/M
 scag/S
 scagged
@@ -49386,6 +49470,7 @@ signorina/MS
 signorinas
 signorine
 signors
+signout
 signpost/GSMD
 signup
 signups
@@ -50483,6 +50568,7 @@ sorrowfulness/M
 sorry/RTP
 sort/FASGDM
 sorta
+sortable
 sorted/U
 sorter/SM
 sortie/DSM
@@ -51270,6 +51356,8 @@ standpipe/SM
 standpipes
 standpoint/MS
 standstill/MS
+standup
+standups
 stank
 stanza/SM
 stanzaed
@@ -51327,6 +51415,7 @@ stat/MS
 state/DRSMYGNLX
 statecraft/M
 stated/U
+stateful
 statehood/M
 statehouse/MS
 stateless/P
@@ -51374,7 +51463,10 @@ stay/MDRZGS
 stayer
 stayers
 std
+stderr
+stdin
 stdio
+stdout
 stead/SM
 steadfast/YP
 steadfastness/M
@@ -51862,6 +51954,7 @@ stropping
 stroppy/TRP
 strove
 struck
+structs
 structural/Y
 structuralism
 structuralisms
@@ -52202,6 +52295,7 @@ sucrose/M
 suction/SMDG
 sudden/PY
 suddenness/M
+sudo
 suds/M
 sudsy/TR
 sue/DSG
@@ -52619,6 +52713,8 @@ suzerain/MS
 suzerains
 suzerainty/M
 svelte/TR
+svg
+svgs
 swab/MS
 swabbed
 swabbing
@@ -52898,6 +52994,8 @@ syringe/DSMG
 syrup/SM
 syrupy
 sysadmin/S
+syscall
+syscalls
 sysop/S
 system/SM
 systematic/U
@@ -54292,7 +54390,9 @@ tokenise
 tokeniser
 tokenism/M
 tokenize
+tokenized
 tokenizer
+tokenizers
 told/AU
 tole/M
 tolerable/I
@@ -54362,6 +54462,7 @@ toolbar/SM
 toolbars
 toolbox/MS
 toolkit
+toolkits
 toolmaker/MS
 toolmakers
 tooltip
@@ -54812,6 +54913,13 @@ transparency/SM
 transparent/Y
 transphobia/M
 transphobic
+transpilation
+transpile
+transpiled
+transpiler
+transpilers
+transpiles
+transpiling
 transpiration/M
 transpire/DSG
 transplant/MDGS
@@ -55837,6 +55945,7 @@ unenterprising
 unequal/DY
 unequal/Y
 unerring/Y
+unescaped
 unessential
 uneven/Y
 unexceptionably
@@ -55871,6 +55980,7 @@ unflatteringly
 unflinching/Y
 unforgettably
 unforgivably
+unformatted
 unfortunate/MS
 unfriendly/T
 unfrock/DG
@@ -56119,6 +56229,7 @@ untiring/Y
 untouchable/MS
 untoward
 untowardly
+untracked
 untraveled
 untrue/RT
 untrusted
@@ -56203,6 +56314,9 @@ uproar/SM
 uproarious/Y
 uproot/GSD
 upscale
+upsert
+upserted
+upserts
 upset/SM
 upsetting
 upshot/SM
@@ -56313,6 +56427,7 @@ utilitarianism/M
 utility/SM
 utilization/M
 utilize/GBDS
+utils
 utmost/M
 utopia/SM
 utter/SDYG
@@ -57541,6 +57656,8 @@ weblog/MS
 weblogs
 webmaster/SM
 webmistress/MS
+webp
+webpack
 webpage
 webpages
 website/SM
@@ -58099,7 +58216,9 @@ wish/MDRSZG
 wishbone/SM
 wisher/M
 wishful/Y
+wishlist
 wishlist's
+wishlists
 wising
 wisp/MS
 wispy/RT
