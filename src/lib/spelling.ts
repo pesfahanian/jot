@@ -305,9 +305,12 @@ function ranked(spell: Speller, word: string, lang: SpellLanguage): Suggestion |
 }
 
 // A capitalised word is checked only where a sentence starts (a line's
-// start, after a list or heading marker, or after . ! ?); anywhere else
-// it's most likely a name. The fixes keep the capital.
-const SENTENCE_START = /(^|[.!?]["')\]]?\s+|^\s*(#{1,6}|[-*+>]|[\d\u06F0-\u06F9\u0660-\u0669]+[.)])\s+)$/
+// start, after list, quote, task or heading markers, or after . ! ?, and
+// after an opening quote, bracket or emphasis there — spelling hammer:
+// "- [ ] Recieve", "> - Recieve", "**Recieve**", "“Recieve" went
+// unchecked); anywhere else it's most likely a name. The fixes keep the
+// capital.
+const SENTENCE_START = /(^\s*(?:(?:#{1,6}|[-*+>]|[\d\u06F0-\u06F9\u0660-\u0669]+[.)]|\[[ xX]\])\s+)*|[.!?]["'”’)\]*_]*\s+)["'“‘(\[*_]*$/
 
 export function suggestionFor(spell: Speller, word: string, before: string, lang: SpellLanguage = ENGLISH): Suggestion | null {
   const shape = shapeOf(lang)

@@ -20,7 +20,7 @@ describe('English spelling gate', () => {
   it('real misspellings (en-typos.tsv): right, never wrongly sure, never marks what must be left alone', () => {
     const { all, wrong } = measure(spell, fixture())
     expect(wrong).toEqual([])
-    expect(all.alone).toBe(122)
+    expect(all.alone).toBe(124)
     expect(all.marked / all.typos).toBeGreaterThanOrEqual(0.98)
     expect(all.top1 / all.typos).toBeGreaterThanOrEqual(0.93)
     expect(all.top4 / all.typos).toBeGreaterThanOrEqual(0.98)
