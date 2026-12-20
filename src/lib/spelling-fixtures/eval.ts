@@ -39,7 +39,7 @@ export function fixture(): Case[] {
 }
 
 // Typos the docs quote as examples.
-export const QUOTED = new Set(['abnd', 'abd', 'frim', 'persue', 'doesn', 'caf', 'proffesional', 'maintainance', 'teh', 'hte', 'adn', 'thier', 'freind', 'recieve', 'definately', 'occured', 'wierd', 'accidently', 'incidently', 'tounge', 'ise', 'immedietly', 'seperate', 'happend', 'usefull', 'comited', 'alot'])
+export const QUOTED = new Set(['abnd', 'abd', 'frim', 'persue', 'doesn', 'caf', 'proffesional', 'maintainance', 'teh', 'hte', 'adn', 'thier', 'freind', 'recieve', 'definately', 'occured', 'wierd', 'accidently', 'incidently', 'tounge', 'ise', 'immedietly', 'seperate', 'happend', 'usefull', 'comited', 'alot', "does'nt", "freind's", 'theres', 'definatly', 'humerous', 'visable'])
 
 // A seeded generator, so the slips are the same on every run.
 function rng(seed: number) {
