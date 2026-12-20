@@ -268,9 +268,14 @@ function apostrophe(spell: Speller, word: string, lang: SpellLanguage): Suggesti
   return { fixes: found.fixes.map(typed), sure: found.sure }
 }
 
+// Longer than any word: left alone (spelling hammer: a 200-letter run of
+// letters took the worker 2–4 s; English's longest word has 45, German's
+// compounds run longer).
+const longest = (lang: SpellLanguage) => (lang.code === 'en' ? 45 : 64)
+
 function rank(spell: Speller, word: string, lang: SpellLanguage): Suggestion | null {
   const shape = shapeOf(lang)
-  if ([...word].length < 3 || !shape.lower.test(word) || (lang.code === 'en' && NEVER.has(word)) || spell.correct(word)) return null
+  if ([...word].length < 3 || [...word].length > longest(lang) || !shape.lower.test(word) || (lang.code === 'en' && NEVER.has(word)) || spell.correct(word)) return null
   if (lang.code === 'en' && /['’]/.test(word)) return apostrophe(spell, word, lang)
   return ranked(spell, word, lang)
 }

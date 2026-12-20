@@ -67,6 +67,11 @@ describe('spelling hard cases', () => {
   it('reaches long typos two slips from the word', () => {
     expect(['immedietly', 'proffesional', 'maintainance', 'accidently', 'incidently'].map((w) => fixFor(spell, w))).toEqual(['immediately', 'professional', 'maintenance', 'accidentally', 'incidentally'])
   })
+  it('leaves alone a run of letters longer than any word, quickly', () => {
+    const t0 = performance.now()
+    expect(suggestionFor(spell, 'qwhrtkl'.repeat(30), '')).toBeNull()
+    expect(performance.now() - t0).toBeLessThan(50)
+  })
   it('is never sure when a commoner word is as near', () => {
     for (const w of ['abd', 'frim', 'persue']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(false)
     for (const w of ['teh', 'adn', 'recieve']) expect(suggestionFor(spell, w, '')?.sure, w).toBe(true)
