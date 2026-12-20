@@ -471,3 +471,16 @@ webpack
 wishlist
 wishlists
 YAML
+# Words of the editor's own writing (spelling hammer): "bolding" was surely
+# "holding"; kept despite that neighbouring key, as a markdown editor's word.
+bolded
+bolding
+guillemet
+guillemets
+keycap
+keycaps
+keypress
+keypresses
+rewrap
+rewrapped
+untagged

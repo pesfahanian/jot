@@ -1,4 +1,4 @@
-58894
+58905
 0/nm
 0th/pt
 1/n1
@@ -15492,8 +15492,10 @@ boisterous/YP
 boisterousness/M
 bola/SM
 bold/PTRY
+bolded
 boldface/DM
 boldfaced
+bolding
 boldness/M
 bole/SM
 bolero/MS
@@ -29536,6 +29538,8 @@ guilefully
 guileless/YP
 guilelessly
 guilelessness/M
+guillemet
+guillemets
 guillemot/S
 guillemots
 guillotine/DSMG
@@ -33877,6 +33881,8 @@ keyboard/ZGSMDR
 keyboarder/M
 keyboardist/SM
 keyboardists
+keycap
+keycaps
 keyhole/MS
 keymap
 keymaps
@@ -33885,6 +33891,8 @@ keynoter/M
 keynoters
 keypad/SM
 keypads
+keypress
+keypresses
 keypunch/ZGMDRS
 keypuncher/M
 keypunchers
@@ -46782,6 +46790,8 @@ reweaving
 rewedding
 rewind/MB
 rewound
+rewrap
+rewrapped
 rewrite/MGS
 rhapsodic
 rhapsodical
@@ -56220,6 +56230,7 @@ unsuspectingly
 unsymmetrical
 untactful
 untactfully
+untagged
 unthinkably
 unthinking/Y
 untidy/PTR
